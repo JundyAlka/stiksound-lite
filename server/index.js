@@ -469,9 +469,13 @@ export async function createAppServer(opts = {}) {
   return { server, store };
 }
 
-// Auto-start when invoked directly (`node server/index.js`)
-const isEntry = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (isEntry) {
+// Auto-start when invoked directly (`node server/index.js` or under PM2), skipped during node:test
+const isTestRun =
+  process.env.NODE_TEST_CONTEXT !== undefined ||
+  process.execArgv.includes('--test') ||
+  (process.argv[1] && process.argv[1].endsWith('.test.js'));
+
+if (!isTestRun) {
   const port = Number(process.env.PORT) || 3000;
   const { server } = await createAppServer();
   server.listen(port, '0.0.0.0', () => {
