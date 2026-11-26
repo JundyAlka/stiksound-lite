@@ -48,7 +48,7 @@ const defaultVisualCfg = () => ({
 });
 
 const defaultAudioCfg = () => ({
-  maxDuration: 10,
+  maxDuration: 5,
   videoBuffer: null,
   customBuffer: null,
   customName: '',

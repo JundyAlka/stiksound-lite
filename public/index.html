@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script type="module" crossorigin src="/assets/index-Cd158Exs.js"></script>
+  <script type="module" crossorigin src="/assets/index-Cp6SuhuN.js"></script>
   <link rel="stylesheet" crossorigin href="/assets/index-4RNSjj6u.css">
 </head>
 <body>
@@ -487,10 +487,10 @@
 
           <!-- Max Duration Toggle 5s | 10s -->
           <div class="control-row-wrap space-between">
-            <span class="group-label">Batas Durasi StikSound</span>
+            <span class="group-label">Batas Durasi StikSound (WA Stiker ≤ 5d)</span>
             <div class="segmented-mini" id="max-dur-toggle">
-              <button type="button" class="seg-btn" data-max="5">5 detik</button>
-              <button type="button" class="seg-btn active" data-max="10">10 detik</button>
+              <button type="button" class="seg-btn active" data-max="5">5 detik (WA)</button>
+              <button type="button" class="seg-btn" data-max="10">10 detik</button>
             </div>
           </div>
 
@@ -606,9 +606,10 @@
           </div>
 
           <div class="wa-tip-banner">
-            <strong>PENTING — Agar Stiker Bersuara di WhatsApp:</strong><br />
-            1. <strong>Kirim sebagai Video Kotak 1:1 (Pasti Bunyi di Semua WA):</strong> Kirim file <strong>MP4 512×512</strong> hasil unduhan langsung ke chat WA (pilih <em>Galeri/Video</em>) — otomatis tampil kotak penuh tanpa tepi dengan ikon suara <strong>🔊/🔇</strong> di pojok kanan atas!<br />
-            2. <strong>Menu Stiker → Buat (+):</strong> Fitur <em>Sound Sticker</em> dari video di pembuat stiker bawaan saat ini hanya aktif di akun <strong>WhatsApp Android Beta</strong> tertentu (di WA biasa, menu Buat Stiker akan mengubah video menjadi stiker <code>.webp</code> bisu).
+            <strong>WAJIB BACA — Kenapa Stiker Jadi Bisu di WhatsApp &amp; Solusinya:</strong><br />
+            1. <strong>Gunakan Durasi ≤ 5 Detik (Default 5d):</strong> Pembuat stiker WhatsApp hanya mengambil maksimal <strong>5 detik</strong> pertama untuk stiker video.<br />
+            2. <strong>Saat Memasukkan lewat <em>Stiker → Buat (+)</em> di WA:</strong> Setelah memilih file MP4 ini dari Galeri, <strong>perhatikan bagian ATAS layar editor stiker WA</strong>: jika ada <strong>ikon Gelombang Suara / Audio (🔊)</strong>, ketuk ikon tersebut lalu pilih <em>Suara Asli Video</em>. <br />
+            ⚠️ <em>Jika di bagian atas editor stiker WA kamu TIDAK ada ikon Suara/Audio sama sekali, artinya akun WhatsApp kamu belum kebagian fitur Sound Sticker Beta dari Meta (sehingga WA otomatis membuang semua suara video dan mengubahnya jadi stiker WebP bisu).</em>
           </div>
 
           <!-- Public Gallery Toggle (Default ON) -->
@@ -754,10 +755,16 @@
           <button type="button" class="icon-btn" id="btn-close-wa" aria-label="Tutup panduan">✕</button>
         </div>
         <ol class="guide-list">
-          <li><strong>Pastikan Suara Sudah Diisi:</strong> Jika kamu mengunggah Gambar atau GIF, tambahkan suara dulu di tab <strong>Suara &amp; Trim</strong> (bisa upload MP3/audio atau ambil suara langsung dari file video MP4), lalu klik <strong>Unduh Stiker Bergerak + Suara (MP4)</strong>.</li>
-          <li><strong>Cara 1 — Pasti Bunyi di Semua WhatsApp (Muncul Ikon 🔊/🔇):</strong> Buka chat WhatsApp → tekan ikon <strong>Lampirkan (📎) → Galeri / Video</strong> → kirim file <strong>MP4 512×512</strong> hasil ekspor. Di chat WA, video pendek kotak 1:1 tanpa garis tepi ini otomatis berputar seperti stiker dengan tombol suara di pojok kanan atas!</li>
-          <li><strong>Cara 2 — Fitur Sound Sticker Bawaan (Khusus WA Android Beta):</strong> Buka WhatsApp → tab <strong>Stiker → Buat (+)</strong> → pilih file MP4. <em>Catatan: Jika akun WA kamu belum kebagian fitur Sound Sticker Beta dari Meta, menu Buat (+) akan otomatis membuang suara dan mengubahnya jadi stiker WebP bisu. Gunakan Cara 1 agar suaranya tetap keluar!</em></li>
-          <li>Semua proses berjalan <strong>100% di browsermu</strong> — cepat dan aman.</li>
+          <li><strong>Gunakan Mode 5 Detik (Default):</strong> WhatsApp membatasi stiker video maksimal sekitar <strong>5 detik</strong>. File MP4 yang kamu unduh dari web ini sudah memiliki trek audio AAC 48 kHz yang utuh dan jernih.</li>
+          <li><strong>Langkah di WhatsApp (Menu <em>Stiker → Buat (+)</em>):</strong>
+            <br />• Buka chat WA → buka menu <strong>Stiker → Buat (+)</strong> → pilih file <strong>MP4</strong> hasil unduhan dari Galeri.
+            <br />• Di layar editor stiker WA, lihat <strong>di bagian ATAS layar</strong>: ketuk <strong>ikon Gelombang Suara / Audio (🔊)</strong> → pilih <strong>Suara asli video</strong>, lalu kirim!
+          </li>
+          <li><strong>Kenapa Stiker Saya Tetap Bisu / Tidak Muncul Ikon 🔇?</strong>
+            <br />Fitur pembuatan <em>Sound Sticker</em> resmi masih digulirkan bertahap oleh Meta khusus untuk sebagian pengguna <strong>WhatsApp Android Beta</strong> (server-side rollout per akun).
+            <br />Jika saat kamu memilih video di <em>Stiker → Buat (+)</em> <strong>tidak muncul ikon Audio/Suara di bagian atas layar editor WA</strong>, berarti akun WA kamu belum mendapat fitur Sound Sticker — sehingga WhatsApp secara otomatis menghapus trek suara dari video apa pun dan mengubahnya menjadi stiker <code>.webp</code> bisu biasa.
+          </li>
+          <li><strong>Tips Menyimpan Stiker Bersuara di WA:</strong> Jika temanmu (yang akunnya sudah WhatsApp Beta) mengirim stiker yang ada ikon 🔇 di pojok kanan atas (seperti stiker pria berbaju merah di chat kamu), kamu bisa klik stiker tersebut → <strong>Tambah ke Favorit (⭐)</strong> dan stiker itu akan tetap bersuara saat kamu kirim ulang!</li>
         </ol>
       </div>
     </div>
