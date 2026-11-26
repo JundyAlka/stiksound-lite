@@ -18,11 +18,11 @@ const audioEngine = new AudioEngine();
 const renderer = new StickerRenderer();
 
 const defaultVisualCfg = () => ({
-  shape: 'squircle',
-  outlineWidth: 8,
+  shape: 'square',
+  outlineWidth: 0,
   outlineColor: '#FFFFFF',
-  shadow: true,
-  padding: 16,
+  shadow: false,
+  padding: 0,
   panX: 0,
   panY: 0,
   zoom: 100,
@@ -175,6 +175,26 @@ const matQuickTools = document.getElementById('mat-quick-tools');
 const badgeKind = document.getElementById('badge-kind');
 const btnMatAudioToggle = document.getElementById('btn-mat-audio-toggle');
 const labelMatSound = document.getElementById('label-mat-sound');
+const uploadLoadingBox = document.getElementById('upload-loading-box');
+const uploadLoadingTitle = document.getElementById('upload-loading-title');
+const uploadLoadingSub = document.getElementById('upload-loading-sub');
+const audioLoadingBanner = document.getElementById('audio-loading-banner');
+const audioLoadingText = document.getElementById('audio-loading-text');
+
+function setVisualLoading(active, title = 'Memproses Media...', sub = 'Mohon tunggu sebentar') {
+  if (!uploadLoadingBox) return;
+  uploadLoadingTitle.textContent = title;
+  uploadLoadingSub.textContent = sub;
+  uploadLoadingBox.classList.toggle('hidden', !active);
+}
+
+function setAudioLoading(active, message = 'Memproses audio...') {
+  if (audioLoadingBanner) {
+    audioLoadingText.textContent = message;
+    audioLoadingBanner.classList.toggle('hidden', !active);
+  }
+  setVisualLoading(active, 'Memproses Suara...', message);
+}
 
 const btnUndo = document.getElementById('btn-undo');
 const btnRedo = document.getElementById('btn-redo');
@@ -488,10 +508,23 @@ async function handleVisualUpload(file) {
   state.eyedropperActive = false;
   eyedropperBanner.classList.add('hidden');
 
+  const isVideoKind = kind === 'mp4' || kind === 'mov' || kind === 'webm';
+  const isGifKind = kind === 'gif';
+  setVisualLoading(
+    true,
+    isVideoKind
+      ? 'Memuat Video & Mengekstrak Suara...'
+      : isGifKind
+        ? 'Memproses Frame Animasi GIF...'
+        : 'Memuat Gambar ke Kanvas...',
+    `${file.name || 'media'} (${formatBytes(file.size)})`
+  );
+
   try {
-    showToast('Memproses media...', 'info', 1600);
+    await new Promise((r) => setTimeout(r, 20));
     const loaded = await loadVisualFile(file, kind, visualTracker, async (ab) => {
       try {
+        setVisualLoading(true, 'Mengekstrak Suara Asli Video...', 'Mengonversi trek audio MP4 ke gelombang suara');
         return await audioEngine.decodeArrayBuffer(ab);
       } catch {
         return null;
@@ -568,6 +601,8 @@ async function handleVisualUpload(file) {
     showToast('Media siap diedit!', 'success', 2000);
   } catch (err) {
     showToast(err.message || 'Gagal memuat media.', 'error');
+  } finally {
+    setVisualLoading(false);
   }
 }
 
@@ -584,10 +619,21 @@ async function handleAudioUpload(file) {
     return;
   }
 
+  const isVideoContainer = kind === 'mp4' || kind === 'mov' || kind === 'webm';
+  const loadingMsg = isVideoContainer
+    ? `Mengekstrak & mengonversi suara dari video (${kind.toUpperCase()} → Audio)...`
+    : `Memproses & membuat gelombang suara (${file.name || 'audio'})...`;
+
+  setAudioLoading(true, loadingMsg);
+  if (isVideoContainer) {
+    showToast('Mengonversi suara dari video MP4 ke audio...', 'info', 2200);
+  }
+
   try {
+    await new Promise((r) => setTimeout(r, 25));
     const buffer = await audioEngine.decodeFile(file);
     state.audioCfg.customBuffer = buffer;
-    state.audioCfg.customName = file.name || 'Audio Pribadi';
+    state.audioCfg.customName = isVideoContainer ? `Audio dari ${file.name || 'Video.mp4'}` : (file.name || 'Audio Pribadi');
     state.audioCfg.muted = false;
     state.audioCfg.trimStart = 0;
     state.audioCfg.trimEnd = Math.min(buffer.duration, state.audioCfg.maxDuration);
@@ -601,10 +647,34 @@ async function handleAudioUpload(file) {
     }
     syncVideoAudioButtons();
     refreshWaveformData();
+
+    // Ensure visual preview stays visible immediately after audio upload (even when paused)
+    if (state.visual) {
+      if (state.visual.type === 'video' && state.visual.videoEl && !player.playing) {
+        const vid = state.visual.videoEl;
+        const targetT = renderer.mapVisualTime(state.visual, state.visualCfg, player.currentTime || 0);
+        if (vid.readyState < 2) {
+          try {
+            vid.currentTime = Math.min(Math.max(0.01, targetT), Math.max(0, (vid.duration || 1) - 0.02));
+          } catch {
+            // ignore seek error
+          }
+        }
+      }
+      redrawPreview();
+      requestAnimationFrame(() => redrawPreview());
+    }
+
     trackEvent('upload_audio', kind);
-    showToast('Suara berhasil dimuat!', 'success', 2000);
+    showToast(
+      isVideoContainer ? 'Suara berhasil diekstrak dari video MP4!' : 'Suara berhasil dimuat!',
+      'success',
+      2200
+    );
   } catch {
     showToast('Audio tidak dapat didekode oleh browser.', 'error');
+  } finally {
+    setAudioLoading(false);
   }
 }
 
@@ -1629,6 +1699,14 @@ btnExportWebp.addEventListener('click', async () => {
 btnExportVideo.addEventListener('click', async () => {
   if (!state.visual) return;
   player.stop({ resetTime: true });
+
+  const activeBuf = getActiveBuffer();
+  if (!activeBuf) {
+    showToast('Belum ada suara aktif! Tambahkan suara di tab "Suara & Trim" agar stikermu bersuara di WA.', 'info', 3400);
+    document.querySelector('[data-tab="audio"]')?.click();
+    return;
+  }
+
   btnExportVideo.disabled = true;
   btnExportWebp.disabled = true;
 

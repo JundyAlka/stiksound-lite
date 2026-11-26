@@ -542,6 +542,72 @@ input[type="checkbox"]:not(.toggle-switch) {
   z-index: 4;
 }
 
+/* Upload & Conversion Loading Overlays */
+.upload-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgba(250, 248, 244, 0.92);
+  backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  gap: 8px;
+}
+
+[data-theme="dark"] .upload-loading-overlay {
+  background: rgba(20, 20, 19, 0.92);
+}
+
+.loading-spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3.5px solid var(--border-strong);
+  border-top-color: var(--accent);
+  animation: stSpin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+.loading-spinner-sm {
+  width: 18px;
+  height: 18px;
+  border-width: 2.5px;
+}
+
+@keyframes stSpin {
+  to { transform: rotate(360deg); }
+}
+
+.loading-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.loading-sub {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  max-width: 28ch;
+}
+
+.audio-loading-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
 /* Balanced Playback Bar: Left = Ganti File, Center = Play, Right = Loop */
 .playback-wrap {
   margin-top: 8px;

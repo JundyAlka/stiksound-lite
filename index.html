@@ -101,6 +101,13 @@
             <div class="canvas-hint" id="canvas-hint">Geser • Zoom • Tap putar • 2× tap reset</div>
           </div>
 
+          <!-- Upload & Conversion Processing Overlay -->
+          <div class="upload-loading-overlay hidden" id="upload-loading-box" role="status" aria-live="polite">
+            <div class="loading-spinner" aria-hidden="true"></div>
+            <div class="loading-title" id="upload-loading-title">Memproses Media...</div>
+            <div class="loading-sub" id="upload-loading-sub">Mohon tunggu sebentar</div>
+          </div>
+
           <input type="file" id="input-visual" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/quicktime,video/webm" class="sr-only" />
         </div>
 
@@ -305,27 +312,27 @@
                 </div>
 
                 <div class="segmented-row" id="shape-buttons">
-                  <button type="button" class="seg-btn active" data-shape="squircle">Squircle</button>
+                  <button type="button" class="seg-btn active" data-shape="square">Kotak</button>
+                  <button type="button" class="seg-btn" data-shape="squircle">Squircle</button>
                   <button type="button" class="seg-btn" data-shape="rounded">Rounded</button>
                   <button type="button" class="seg-btn" data-shape="circle">Bulat</button>
-                  <button type="button" class="seg-btn" data-shape="square">Kotak</button>
                 </div>
 
                 <div class="control-grid-2">
                   <label class="slider-field">
                     <div class="field-head">
                       <span>Garis Tepi</span>
-                      <span class="mono val" id="val-outline">8 px</span>
+                      <span class="mono val" id="val-outline">0 px</span>
                     </div>
-                    <input type="range" id="range-outline" min="0" max="24" step="1" value="8" />
+                    <input type="range" id="range-outline" min="0" max="24" step="1" value="0" />
                   </label>
 
                   <label class="slider-field">
                     <div class="field-head">
                       <span>Padding</span>
-                      <span class="mono val" id="val-padding">16 px</span>
+                      <span class="mono val" id="val-padding">0 px</span>
                     </div>
-                    <input type="range" id="range-padding" min="0" max="64" step="2" value="16" />
+                    <input type="range" id="range-padding" min="0" max="64" step="2" value="0" />
                   </label>
                 </div>
 
@@ -340,7 +347,7 @@
                   </div>
 
                   <label class="switch-inline">
-                    <input type="checkbox" id="check-shadow" checked />
+                    <input type="checkbox" id="check-shadow" />
                     <span>Bayangan</span>
                   </label>
                 </div>
@@ -451,6 +458,12 @@
               <span id="label-rec">Rekam Mic</span>
             </button>
             <input type="file" id="input-audio" accept="audio/*,video/mp4,video/webm,video/quicktime" class="sr-only" />
+          </div>
+
+          <!-- Audio / Video-to-Audio Processing Indicator -->
+          <div class="audio-loading-banner hidden" id="audio-loading-banner" role="status" aria-live="polite">
+            <span class="loading-spinner loading-spinner-sm" aria-hidden="true"></span>
+            <span id="audio-loading-text">Mengekstrak &amp; mengonversi suara dari video (MP4 → Audio)...</span>
           </div>
 
           <!-- Recording Indicator -->
@@ -592,7 +605,9 @@
           </div>
 
           <div class="wa-tip-banner">
-            <strong>GIF / Gambar + Suara untuk WA:</strong> diekspor menjadi <strong>MP4 512×512</strong> agar langsung bisa jadi stiker bergerak bersuara lewat <em>Stiker → Buat (+)</em> di WhatsApp.
+            <strong>PENTING — Agar Stiker Bersuara di WhatsApp:</strong><br />
+            1. <strong>Kirim sebagai Video Kotak 1:1 (Pasti Bunyi di Semua WA):</strong> Kirim file <strong>MP4 512×512</strong> hasil unduhan langsung ke chat WA (pilih <em>Galeri/Video</em>) — otomatis tampil kotak penuh tanpa tepi dengan ikon suara <strong>🔊/🔇</strong> di pojok kanan atas!<br />
+            2. <strong>Menu Stiker → Buat (+):</strong> Fitur <em>Sound Sticker</em> dari video di pembuat stiker bawaan saat ini hanya aktif di akun <strong>WhatsApp Android Beta</strong> tertentu (di WA biasa, menu Buat Stiker akan mengubah video menjadi stiker <code>.webp</code> bisu).
           </div>
 
           <!-- Public Gallery Toggle (Default ON) -->
@@ -738,10 +753,10 @@
           <button type="button" class="icon-btn" id="btn-close-wa" aria-label="Tutup panduan">✕</button>
         </div>
         <ol class="guide-list">
-          <li><strong>GIF / Gambar / Video + Suara</strong> akan diekspor menjadi <strong>MP4 512×512</strong> agar suara ikut terbawa dan berputar otomatis di WhatsApp.</li>
-          <li>Buka <strong>WhatsApp</strong> → tab <strong>Stiker</strong> → tekan tombol <strong>Buat (+)</strong> → pilih file video MP4 dari Galeri HP.</li>
-          <li>Untuk stiker gambar statis tanpa suara, gunakan tombol <strong>Unduh Stiker Statis WebP (≤ 100 KB)</strong>.</li>
-          <li>Semua proses crop, hapus latar, edit suara, dan encoding berjalan <strong>100% di browsermu</strong> — file pribadi tidak dikirim ke server.</li>
+          <li><strong>Pastikan Suara Sudah Diisi:</strong> Jika kamu mengunggah Gambar atau GIF, tambahkan suara dulu di tab <strong>Suara &amp; Trim</strong> (bisa upload MP3/audio atau ambil suara langsung dari file video MP4), lalu klik <strong>Unduh Stiker Bergerak + Suara (MP4)</strong>.</li>
+          <li><strong>Cara 1 — Pasti Bunyi di Semua WhatsApp (Muncul Ikon 🔊/🔇):</strong> Buka chat WhatsApp → tekan ikon <strong>Lampirkan (📎) → Galeri / Video</strong> → kirim file <strong>MP4 512×512</strong> hasil ekspor. Di chat WA, video pendek kotak 1:1 tanpa garis tepi ini otomatis berputar seperti stiker dengan tombol suara di pojok kanan atas!</li>
+          <li><strong>Cara 2 — Fitur Sound Sticker Bawaan (Khusus WA Android Beta):</strong> Buka WhatsApp → tab <strong>Stiker → Buat (+)</strong> → pilih file MP4. <em>Catatan: Jika akun WA kamu belum kebagian fitur Sound Sticker Beta dari Meta, menu Buat (+) akan otomatis membuang suara dan mengubahnya jadi stiker WebP bisu. Gunakan Cara 1 agar suaranya tetap keluar!</em></li>
+          <li>Semua proses berjalan <strong>100% di browsermu</strong> — cepat dan aman.</li>
         </ol>
       </div>
     </div>

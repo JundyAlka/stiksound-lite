@@ -1,30 +1,151 @@
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
 
-const FPS = 30;
+const FPS = 24;
 const SIZE = 512;
 
-export async function detectBestVideoExportMode() {
-  if (typeof window.VideoEncoder === 'function' && typeof window.AudioEncoder === 'function') {
-    try {
-      const vSupport = await window.VideoEncoder.isConfigSupported({
-        codec: 'avc1.42001f',
-        width: SIZE,
-        height: SIZE,
-        bitrate: 1_200_000,
-        framerate: FPS
-      });
-      const aSupport = await window.AudioEncoder.isConfigSupported({
+function toUint8Array(data) {
+  if (ArrayBuffer.isView(data)) {
+    return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  }
+  return new Uint8Array(data);
+}
+
+/**
+ * Extracts raw MPEG-4 AudioSpecificConfig bytes from an EncodedAudioChunkMetadata description.
+ * On Android/macOS/iOS, WebCodecs AudioEncoder often passes a full ES_Descriptor (starting with tag 0x03)
+ * instead of raw AudioSpecificConfig; passing that straight to mp4-muxer double-wraps ES_Descriptor
+ * inside TAG(5), causing WhatsApp's MP4 demuxer to drop the AAC audio track silently.
+ */
+export function extractRawAudioSpecificConfig(description) {
+  if (!description) return undefined;
+  const bytes = toUint8Array(description);
+  if (bytes.byteLength === 0) return undefined;
+  if (bytes[0] !== 0x03) return bytes;
+
+  for (let i = 0; i < bytes.byteLength - 2; i++) {
+    if (bytes[i] === 0x05) {
+      let j = i + 1;
+      let len = 0;
+      let count = 0;
+      while (j < bytes.byteLength && count < 4) {
+        const b = bytes[j++];
+        len = (len << 7) | (b & 0x7f);
+        count++;
+        if ((b & 0x80) === 0) break;
+      }
+      if (len > 0 && len <= 64 && j + len <= bytes.byteLength && bytes[j] !== 0x03) {
+        return bytes.slice(j, j + len);
+      }
+    }
+  }
+  return undefined;
+}
+
+export function sanitizeMp4AudioChunkMeta(meta) {
+  if (!meta?.decoderConfig) return meta;
+  const rawAsc = extractRawAudioSpecificConfig(meta.decoderConfig.description);
+  if (rawAsc !== undefined) {
+    return {
+      ...meta,
+      decoderConfig: {
+        ...meta.decoderConfig,
+        description: rawAsc
+      }
+    };
+  }
+  const { description: _omitted, ...restConfig } = meta.decoderConfig;
+  return {
+    ...meta,
+    decoderConfig: restConfig
+  };
+}
+
+function getVideoCandidates(targetVideoBitrate) {
+  return [
+    {
+      codec: 'avc1.42001E',
+      width: SIZE,
+      height: SIZE,
+      bitrate: targetVideoBitrate,
+      framerate: FPS,
+      avc: { format: 'avc' }
+    },
+    {
+      codec: 'avc1.42E01E',
+      width: SIZE,
+      height: SIZE,
+      bitrate: targetVideoBitrate,
+      framerate: FPS,
+      avc: { format: 'avc' }
+    },
+    {
+      codec: 'avc1.4D401E',
+      width: SIZE,
+      height: SIZE,
+      bitrate: targetVideoBitrate,
+      framerate: FPS,
+      avc: { format: 'avc' }
+    },
+    {
+      codec: 'avc1.42001f',
+      width: SIZE,
+      height: SIZE,
+      bitrate: targetVideoBitrate,
+      framerate: FPS,
+      avc: { format: 'avc' }
+    },
+    {
+      codec: 'avc1.42001E',
+      width: SIZE,
+      height: SIZE,
+      bitrate: targetVideoBitrate,
+      framerate: FPS
+    }
+  ];
+}
+
+async function pickSupportedCodecs(targetVideoBitrate = 1_200_000) {
+  if (typeof window.VideoEncoder !== 'function' || typeof window.AudioEncoder !== 'function') {
+    return null;
+  }
+  try {
+    let chosenVideoConfig = null;
+    for (const candidate of getVideoCandidates(targetVideoBitrate)) {
+      const vSupport = await window.VideoEncoder.isConfigSupported(candidate);
+      if (vSupport.supported) {
+        chosenVideoConfig = candidate;
+        break;
+      }
+    }
+
+    let chosenAudioConfig = null;
+    for (const bitrate of [96_000, 64_000, 128_000]) {
+      const candidate = {
         codec: 'mp4a.40.2',
         sampleRate: 48000,
         numberOfChannels: 1,
-        bitrate: 96_000
-      });
-      if (vSupport.supported && aSupport.supported) {
-        return { mode: 'webcodecs', label: 'MP4 (H.264/AAC)' };
+        bitrate
+      };
+      const aSupport = await window.AudioEncoder.isConfigSupported(candidate);
+      if (aSupport.supported) {
+        chosenAudioConfig = candidate;
+        break;
       }
-    } catch {
-      // fall through
     }
+
+    if (chosenVideoConfig && chosenAudioConfig) {
+      return { videoConfig: chosenVideoConfig, audioConfig: chosenAudioConfig };
+    }
+  } catch {
+    // fall through
+  }
+  return null;
+}
+
+export async function detectBestVideoExportMode() {
+  const picked = await pickSupportedCodecs(1_200_000);
+  if (picked) {
+    return { mode: 'webcodecs', label: 'MP4 (H.264/AAC)' };
   }
   return { mode: 'mediarecorder', label: 'Video (Fallback)' };
 }
@@ -32,7 +153,7 @@ export async function detectBestVideoExportMode() {
 function seekVideoTo(video, targetSec) {
   return new Promise((resolve) => {
     const clamped = Math.max(0, Math.min(targetSec, Math.max(0, (video.duration || 0) - 0.02)));
-    if (Math.abs(video.currentTime - clamped) < 0.005) {
+    if (Math.abs(video.currentTime - clamped) < 0.005 && video.readyState >= 2) {
       resolve();
       return;
     }
@@ -45,10 +166,21 @@ function seekVideoTo(video, targetSec) {
       clearTimeout(timer);
       resolve();
     };
-    const timer = setTimeout(done, 180);
+    const timer = setTimeout(done, 220);
     video.addEventListener('seeked', done);
     video.currentTime = clamped;
   });
+}
+
+function padPcmToExactDuration(audioBuffer, durationSec) {
+  const sampleRate = 48000;
+  const targetSamples = Math.max(1024, Math.round(durationSec * sampleRate));
+  const padded = new Float32Array(targetSamples);
+  if (audioBuffer) {
+    const raw = audioBuffer.getChannelData(0);
+    padded.set(raw.subarray(0, Math.min(raw.length, targetSamples)), 0);
+  }
+  return padded;
 }
 
 async function encodeViaWebCodecs({
@@ -59,9 +191,15 @@ async function encodeViaWebCodecs({
   durationSec,
   onProgress
 }) {
-  const hasAudio = Boolean(audioBuffer);
   // Fit comfortably under 2.5 MB server cap even at 10s
   const targetVideoBitrate = Math.min(1_400_000, Math.max(550_000, Math.floor((1.85 * 8 * 1024 * 1024) / durationSec)));
+  const codecs = await pickSupportedCodecs(targetVideoBitrate);
+  if (!codecs) {
+    throw new Error('WebCodecs H.264/AAC tidak tersedia.');
+  }
+
+  // Always include a valid 48kHz mono AAC track so WhatsApp recognizes the MP4 as a sound video/sticker
+  const pcmSamples = padPcmToExactDuration(audioBuffer, durationSec);
 
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
@@ -70,13 +208,11 @@ async function encodeViaWebCodecs({
       width: SIZE,
       height: SIZE
     },
-    audio: hasAudio
-      ? {
-          codec: 'aac',
-          numberOfChannels: 1,
-          sampleRate: 48000
-        }
-      : undefined,
+    audio: {
+      codec: 'aac',
+      numberOfChannels: 1,
+      sampleRate: 48000
+    },
     fastStart: 'in-memory'
   });
 
@@ -88,29 +224,15 @@ async function encodeViaWebCodecs({
     }
   });
 
-  videoEncoder.configure({
-    codec: 'avc1.42001f',
-    width: SIZE,
-    height: SIZE,
-    bitrate: targetVideoBitrate,
-    framerate: FPS
-  });
+  videoEncoder.configure(codecs.videoConfig);
 
-  let audioEncoder = null;
-  if (hasAudio) {
-    audioEncoder = new window.AudioEncoder({
-      output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
-      error: (e) => {
-        encoderErr = e;
-      }
-    });
-    audioEncoder.configure({
-      codec: 'mp4a.40.2',
-      sampleRate: 48000,
-      numberOfChannels: 1,
-      bitrate: 96_000
-    });
-  }
+  const audioEncoder = new window.AudioEncoder({
+    output: (chunk, meta) => muxer.addAudioChunk(chunk, sanitizeMp4AudioChunkMeta(meta)),
+    error: (e) => {
+      encoderErr = e;
+    }
+  });
+  audioEncoder.configure(codecs.audioConfig);
 
   const workCanvas = document.createElement('canvas');
   workCanvas.width = SIZE;
@@ -139,40 +261,41 @@ async function encodeViaWebCodecs({
       timestamp: i * frameDurUs,
       duration: frameDurUs
     });
-    videoEncoder.encode(vf, { keyFrame: i % 30 === 0 });
+    videoEncoder.encode(vf, { keyFrame: i % 24 === 0 });
     vf.close();
 
-    if (i % 4 === 0 || i === totalFrames - 1) {
-      onProgress(Math.round(((i + 1) / totalFrames) * (hasAudio ? 82 : 95)));
-      // Yield back to UI thread so progress bar renders smoothly
+    while (videoEncoder.encodeQueueSize > 8) {
+      await new Promise((r) => setTimeout(r, 4));
+    }
+
+    if (i % 3 === 0 || i === totalFrames - 1) {
+      onProgress(Math.round(((i + 1) / totalFrames) * 82));
       await new Promise((r) => setTimeout(r, 0));
     }
   }
 
-  if (audioEncoder && audioBuffer) {
-    const channelData = audioBuffer.getChannelData(0);
-    const chunkSamples = 1024;
-    for (let offset = 0; offset < channelData.length; offset += chunkSamples) {
-      if (encoderErr) throw encoderErr;
-      const slice = channelData.subarray(offset, Math.min(channelData.length, offset + chunkSamples));
-      const audioData = new window.AudioData({
-        format: 'f32-planar',
-        sampleRate: 48000,
-        numberOfFrames: slice.length,
-        numberOfChannels: 1,
-        timestamp: Math.round((offset / 48000) * 1_000_000),
-        data: slice
-      });
-      audioEncoder.encode(audioData);
-      audioData.close();
-    }
-    onProgress(94);
-    await audioEncoder.flush();
-    audioEncoder.close();
+  // 4096 = 4 * 1024 AAC frames (matches SilverFeit/StikSound WebCodecs pipeline)
+  const chunkSamples = 4096;
+  for (let offset = 0; offset < pcmSamples.length; offset += chunkSamples) {
+    if (encoderErr) throw encoderErr;
+    const slice = pcmSamples.subarray(offset, Math.min(pcmSamples.length, offset + chunkSamples));
+    const audioData = new window.AudioData({
+      format: 'f32-planar',
+      sampleRate: 48000,
+      numberOfFrames: slice.length,
+      numberOfChannels: 1,
+      timestamp: Math.round((offset / 48000) * 1_000_000),
+      data: slice.slice()
+    });
+    audioEncoder.encode(audioData);
+    audioData.close();
   }
 
+  onProgress(93);
   await videoEncoder.flush();
+  await audioEncoder.flush();
   videoEncoder.close();
+  audioEncoder.close();
   if (encoderErr) throw encoderErr;
 
   muxer.finalize();

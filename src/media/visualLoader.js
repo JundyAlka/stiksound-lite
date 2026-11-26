@@ -147,6 +147,39 @@ export async function loadVisualFile(file, kind, tracker, tryDecodeAudio) {
 
     const durationSec = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 5.0;
 
+    // Seek to first visible frame and cache a posterCanvas so preview never turns blank
+    await new Promise((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        video.removeEventListener('seeked', done);
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(done, 250);
+      video.addEventListener('seeked', done);
+      try {
+        video.currentTime = Math.min(0.01, Math.max(0, durationSec - 0.01));
+      } catch {
+        done();
+      }
+    });
+
+    const vw = video.videoWidth || 512;
+    const vh = video.videoHeight || 512;
+    const posterCanvas = document.createElement('canvas');
+    posterCanvas.width = vw;
+    posterCanvas.height = vh;
+    const posterCtx = posterCanvas.getContext('2d');
+    try {
+      if (video.readyState >= 2) {
+        posterCtx.drawImage(video, 0, 0, vw, vh);
+      }
+    } catch {
+      // ignore initial snapshot error
+    }
+
     // Extract original audio buffer directly from video bytes (if present)
     let extractedAudio = null;
     try {
@@ -158,10 +191,12 @@ export async function loadVisualFile(file, kind, tracker, tryDecodeAudio) {
 
     return {
       type: 'video',
-      width: video.videoWidth || 512,
-      height: video.videoHeight || 512,
+      width: vw,
+      height: vh,
       durationSec,
       videoEl: video,
+      posterCanvas,
+      posterCtx,
       srcUrl: url,
       extractedAudio,
       name: file.name || 'video-klip'
