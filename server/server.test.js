@@ -205,3 +205,65 @@ test('DELETE /api/recent/:id removes sticker and deletes physical files', async 
     await ctx.close();
   }
 });
+
+test('Admin auth, live config, telemetry tracking, and VPS health overview work end-to-end', async () => {
+  const ctx = await startTestServer();
+  try {
+    // Public config works without auth
+    const pubCfg = await fetch(`${ctx.baseUrl}/api/config`).then((r) => r.json());
+    assert.equal(pubCfg.adEnabled, false);
+    assert.equal(pubCfg.galleryMaxItems, 50);
+
+    // Track event
+    const tr = await fetch(`${ctx.baseUrl}/api/track`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'export_mp4', detail: '3.5d' })
+    });
+    assert.equal(tr.status, 200);
+
+    // Unauthenticated overview rejected
+    const unauth = await fetch(`${ctx.baseUrl}/api/admin/overview`);
+    assert.equal(unauth.status, 401);
+
+    // Wrong password rejected
+    const badLogin = await fetch(`${ctx.baseUrl}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'wrong' })
+    });
+    assert.equal(badLogin.status, 401);
+
+    // Valid login returns token
+    const goodLogin = await fetch(`${ctx.baseUrl}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'heyalk2026!' })
+    });
+    assert.equal(goodLogin.status, 200);
+    const { token } = await goodLogin.json();
+    assert.ok(token);
+
+    // Authenticated overview returns VPS metrics and tracked counters
+    const ov = await fetch(`${ctx.baseUrl}/api/admin/overview`, {
+      headers: { Authorization: `Bearer ${token}` }
+    }).then((r) => r.json());
+    assert.ok(ov.vps.processRamMb > 0);
+    assert.equal(ov.realtime.counters.mp4Exports, 1);
+
+    // Update ad timer config (5-15s clamp)
+    const upd = await fetch(`${ctx.baseUrl}/api/admin/config`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ adEnabled: true, adDurationSec: 12, adTitle: 'Promo Besok' })
+    }).then((r) => r.json());
+    assert.equal(upd.config.adEnabled, true);
+    assert.equal(upd.config.adDurationSec, 12);
+    assert.equal(upd.config.adTitle, 'Promo Besok');
+  } finally {
+    await ctx.close();
+  }
+});

@@ -233,6 +233,54 @@ const inputCreator = document.getElementById('input-creator');
 
 const gallery = initPublicGallery();
 
+let siteConfig = {
+  adEnabled: false,
+  adDurationSec: 7,
+  adTitle: 'Sponsor StikSound Lite',
+  adText: 'Tunggu sebentar, stiker bersuaramu sedang disiapkan untuk diunduh...',
+  adImageUrl: '',
+  adLinkUrl: '',
+  adCtaText: 'Lihat Sponsor'
+};
+
+function trackEvent(type, detail = '') {
+  fetch('/api/track', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type, detail })
+  }).catch(() => {});
+}
+
+async function loadSiteConfig(applyDefaults = false) {
+  try {
+    const res = await fetch('/api/config', { cache: 'no-store' });
+    if (!res.ok) return siteConfig;
+    const cfg = await res.json();
+    siteConfig = { ...siteConfig, ...cfg };
+
+    const alertEl = document.querySelector('.gallery-alert');
+    if (alertEl && cfg.galleryAlertText) {
+      alertEl.textContent = cfg.galleryAlertText;
+    }
+    const donateBtn = document.getElementById('btn-donate');
+    if (donateBtn && typeof cfg.showDonateButton === 'boolean') {
+      donateBtn.classList.toggle('hidden', !cfg.showDonateButton);
+    }
+    document.body.classList.toggle('no-public-delete', cfg.allowPublicDelete === false);
+
+    if (applyDefaults && typeof cfg.defaultPublishOn === 'boolean') {
+      checkPublish.checked = cfg.defaultPublishOn;
+      publishCreatorWrap.classList.toggle('hidden', !checkPublish.checked);
+    }
+  } catch {
+    // ignore offline config fetch
+  }
+  return siteConfig;
+}
+
+loadSiteConfig(true);
+trackEvent('visit');
+
 const player = new SyncedPlayer({
   renderer,
   audioEngine,
@@ -516,6 +564,7 @@ async function handleVisualUpload(file) {
     refreshClipTrimmerData();
     refreshWaveformData();
     redrawPreview();
+    trackEvent('upload_visual', loaded.type);
     showToast('Media siap diedit!', 'success', 2000);
   } catch (err) {
     showToast(err.message || 'Gagal memuat media.', 'error');
@@ -552,6 +601,7 @@ async function handleAudioUpload(file) {
     }
     syncVideoAudioButtons();
     refreshWaveformData();
+    trackEvent('upload_audio', kind);
     showToast('Suara berhasil dimuat!', 'success', 2000);
   } catch {
     showToast('Audio tidak dapat didekode oleh browser.', 'error');
@@ -1494,14 +1544,80 @@ btnPublishRecent.addEventListener('click', () => {
   publishToPublicGallery(blob, ext, durationSec);
 });
 
+// Pre-Export Sponsor Ad Countdown Gate (5-15s configurable from /admin)
+const adModalEl = document.getElementById('modal-pre-export-ad');
+const adTitleEl = document.getElementById('ad-modal-title');
+const adCountdownEl = document.getElementById('ad-countdown-val');
+const adTimerFillEl = document.getElementById('ad-timer-fill');
+const adBannerImgEl = document.getElementById('ad-banner-img');
+const adBodyTextEl = document.getElementById('ad-body-text');
+const adCtaLinkEl = document.getElementById('ad-cta-link');
+const btnAdContinue = document.getElementById('btn-ad-continue');
+
+adCtaLinkEl?.addEventListener('click', () => {
+  trackEvent('ad_click', siteConfig.adLinkUrl || '');
+});
+
+async function runPreExportAdGate() {
+  const cfg = await loadSiteConfig(false);
+  if (!cfg.adEnabled) return true;
+
+  const dur = Math.max(5, Math.min(15, Number(cfg.adDurationSec) || 7));
+  adTitleEl.textContent = cfg.adTitle || 'Sponsor StikSound Lite';
+  adBodyTextEl.textContent = cfg.adText || 'Tunggu sebentar, stikermu sedang disiapkan...';
+
+  if (cfg.adImageUrl) {
+    adBannerImgEl.src = cfg.adImageUrl;
+    adBannerImgEl.classList.remove('hidden');
+  } else {
+    adBannerImgEl.classList.add('hidden');
+  }
+
+  if (cfg.adLinkUrl) {
+    adCtaLinkEl.href = cfg.adLinkUrl;
+    adCtaLinkEl.textContent = cfg.adCtaText || 'Lihat Sponsor';
+    adCtaLinkEl.classList.remove('hidden');
+  } else {
+    adCtaLinkEl.classList.add('hidden');
+  }
+
+  adTimerFillEl.style.width = '100%';
+  adCountdownEl.textContent = `${dur}d`;
+  btnAdContinue.disabled = true;
+  btnAdContinue.textContent = `Menyiapkan Ekspor... (${dur}d)`;
+  adModalEl.classList.remove('hidden');
+  trackEvent('ad_view', cfg.adTitle || 'sponsor');
+
+  return new Promise((resolve) => {
+    const started = performance.now();
+    const timer = setInterval(() => {
+      const elapsed = (performance.now() - started) / 1000;
+      const rem = Math.max(0, dur - elapsed);
+      const pct = Math.max(0, (rem / dur) * 100);
+      adTimerFillEl.style.width = `${pct}%`;
+      adCountdownEl.textContent = `${Math.ceil(rem)}d`;
+
+      if (rem <= 0) {
+        clearInterval(timer);
+        adModalEl.classList.add('hidden');
+        resolve(true);
+      } else {
+        btnAdContinue.textContent = `Menyiapkan Ekspor... (${Math.ceil(rem)}d)`;
+      }
+    }, 80);
+  });
+}
+
 btnExportWebp.addEventListener('click', async () => {
   if (!state.visual) return;
   player.stop({ resetTime: false });
   btnExportWebp.disabled = true;
   try {
+    await runPreExportAdGate();
     const { blob, sizeBytes } = await exportStaticWebp(renderer, state, player.currentTime, bgRemover);
     state.lastExportedVideo = null;
     setExportResult(blob, makeShortFilename('webp'), false);
+    trackEvent('export_webp', formatBytes(sizeBytes));
     showToast(`WebP diekspor (${formatBytes(sizeBytes)} ✓)`, 'success');
   } catch (err) {
     showToast(err.message || 'Gagal mengekspor WebP.', 'error');
@@ -1515,12 +1631,14 @@ btnExportVideo.addEventListener('click', async () => {
   player.stop({ resetTime: true });
   btnExportVideo.disabled = true;
   btnExportWebp.disabled = true;
-  exportProgress.classList.remove('hidden');
-  exportProgressLabel.textContent = 'Merender stiker video + suara...';
-  exportProgressPct.textContent = '0%';
-  exportProgressFill.style.width = '0%';
 
   try {
+    await runPreExportAdGate();
+    exportProgress.classList.remove('hidden');
+    exportProgressLabel.textContent = 'Merender stiker video + suara...';
+    exportProgressPct.textContent = '0%';
+    exportProgressFill.style.width = '0%';
+
     const dur = player.getEffectiveDuration();
     const { blob, ext } = await exportSoundStickerVideo({
       renderer,
@@ -1537,6 +1655,7 @@ btnExportVideo.addEventListener('click', async () => {
     const fname = makeShortFilename(ext);
     state.lastExportedVideo = { blob, ext, durationSec: dur, published: false };
     setExportResult(blob, fname, true);
+    trackEvent('export_mp4', `${dur.toFixed(1)}d • ${formatBytes(blob.size)}`);
     showToast(`Stiker berhasil diunduh (${formatBytes(blob.size)})!`, 'success');
 
     if (checkPublish.checked) {

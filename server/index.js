@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { StickerStore } from './store.js';
+import { AdminService } from './admin.js';
 import {
   assertSafeMyinstantsUrl,
   createRateLimiter,
@@ -29,6 +30,8 @@ const MIME_MAP = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
@@ -36,7 +39,7 @@ const MIME_MAP = {
   '.txt': 'text/plain; charset=utf-8'
 };
 
-const SAFE_UPLOAD_RE = /^[a-f0-9]{16}\.(mp4|webm|webp)$/;
+const SAFE_UPLOAD_RE = /^([a-f0-9]{16}|sponsor-ad-[a-f0-9]{8})\.(mp4|webm|webp|png|jpg)$/;
 
 function sendJson(res, status, data, extraHeaders = {}) {
   const body = JSON.stringify(data);
@@ -120,10 +123,17 @@ export async function createAppServer(opts = {}) {
   const publicDir = opts.publicDir || path.join(ROOT_DIR, 'public');
   const rateLimitMax = opts.rateLimitMax ?? (Number(process.env.RATE_LIMIT_MAX) || 5);
 
+  const admin = new AdminService({
+    dataDir,
+    uploadsDir,
+    adminPassword: opts.adminPassword
+  });
+  await admin.init();
+
   const store = new StickerStore({
     dataDir,
     uploadsDir,
-    maxItems: opts.maxItems || 50
+    maxItems: opts.maxItems || admin.config.galleryMaxItems || 50
   });
   await store.init();
 
@@ -134,6 +144,11 @@ export async function createAppServer(opts = {}) {
 
   const checkDeleteLimit = createRateLimiter({
     max: Math.max(15, rateLimitMax * 3),
+    windowMs: 10 * 60 * 1000
+  });
+
+  const checkLoginLimit = createRateLimiter({
+    max: 10,
     windowMs: 10 * 60 * 1000
   });
 
@@ -148,7 +163,153 @@ export async function createAppServer(opts = {}) {
         return sendJson(res, 200, { ok: true, count: recent.length });
       }
 
-      // 2. Public recent gallery (max 10)
+      // 1b. Public live config (ad timer, alert text, gallery limits)
+      if (req.method === 'GET' && pathname === '/api/config') {
+        return sendJson(res, 200, admin.getPublicConfig(), { 'Cache-Control': 'no-cache' });
+      }
+
+      // 1c. Lightweight real-time telemetry endpoint
+      if (req.method === 'POST' && pathname === '/api/track') {
+        const ip = getClientIp(req);
+        try {
+          const buf = await readBodyLimited(req, 4096);
+          const body = JSON.parse(buf.toString('utf8') || '{}');
+          if (typeof body.type === 'string') {
+            admin.trackEvent(body.type, body.detail || '', ip);
+          }
+        } catch {
+          // ignore malformed telemetry
+        }
+        return sendJson(res, 200, { ok: true });
+      }
+
+      // 1d. Admin authentication & dashboard endpoints
+      if (req.method === 'POST' && pathname === '/api/admin/login') {
+        const ip = getClientIp(req);
+        const limit = checkLoginLimit(ip);
+        if (!limit.allowed) {
+          return sendJson(res, 429, { error: `Terlalu banyak percobaan login. Tunggu ${limit.retryAfterSec} detik.` });
+        }
+        let body = {};
+        try {
+          const buf = await readBodyLimited(req, 4096);
+          body = JSON.parse(buf.toString('utf8') || '{}');
+        } catch {
+          return sendJson(res, 400, { error: 'Payload JSON tidak valid.' });
+        }
+        if (!admin.verifyPassword(body.password)) {
+          return sendJson(res, 401, { error: 'Password admin salah.' });
+        }
+        const token = admin.createSessionToken();
+        return sendJson(
+          res,
+          200,
+          { ok: true, token },
+          {
+            'Set-Cookie': `stiksound_admin=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=604800; SameSite=Lax`
+          }
+        );
+      }
+
+      if (req.method === 'POST' && pathname === '/api/admin/logout') {
+        return sendJson(
+          res,
+          200,
+          { ok: true },
+          {
+            'Set-Cookie': 'stiksound_admin=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax'
+          }
+        );
+      }
+
+      if (pathname.startsWith('/api/admin/')) {
+        if (!admin.isAuthenticated(req)) {
+          return sendJson(res, 401, { error: 'Akses ditolak. Silakan login di /admin.' });
+        }
+
+        if (req.method === 'GET' && pathname === '/api/admin/overview') {
+          const [vps, gallery] = await Promise.all([admin.getVpsHealth(), store.getRecent()]);
+          return sendJson(
+            res,
+            200,
+            {
+              vps,
+              realtime: {
+                onlineNow: admin.getOnlineCount(),
+                counters: admin.counters,
+                recentEvents: admin.recentEvents.slice(0, 40)
+              },
+              config: admin.getPublicConfig(),
+              gallery
+            },
+            { 'Cache-Control': 'no-store' }
+          );
+        }
+
+        if (req.method === 'PUT' && pathname === '/api/admin/config') {
+          let patch = {};
+          try {
+            const buf = await readBodyLimited(req, 32 * 1024);
+            patch = JSON.parse(buf.toString('utf8') || '{}');
+          } catch {
+            return sendJson(res, 400, { error: 'Format JSON tidak valid.' });
+          }
+          const updated = await admin.updateConfig(patch);
+          store.maxItems = updated.galleryMaxItems;
+          return sendJson(res, 200, { ok: true, config: updated });
+        }
+
+        if (req.method === 'POST' && pathname === '/api/admin/reset-stats') {
+          await admin.resetStats();
+          return sendJson(res, 200, { ok: true });
+        }
+
+        if (req.method === 'POST' && pathname === '/api/admin/ad-image') {
+          const ct = req.headers['content-type'] || '';
+          if (!ct.includes('multipart/form-data')) {
+            return sendJson(res, 400, { error: 'Content-Type harus multipart/form-data.' });
+          }
+          let bodyBuf;
+          try {
+            bodyBuf = await readBodyLimited(req, 2.2 * 1024 * 1024);
+          } catch (err) {
+            return sendJson(res, err.statusCode || 413, { error: 'Gambar iklan maksimal 2 MB.' });
+          }
+          let form;
+          try {
+            const webReq = new Request('http://localhost/api/admin/ad-image', {
+              method: 'POST',
+              headers: { 'content-type': ct },
+              body: bodyBuf
+            });
+            form = await webReq.formData();
+          } catch {
+            return sendJson(res, 400, { error: 'Form multipart tidak valid.' });
+          }
+          const imgFile = form.get('image');
+          if (!imgFile || typeof imgFile === 'string') {
+            return sendJson(res, 400, { error: 'File gambar iklan wajib dipilih.' });
+          }
+          const imgBuf = Buffer.from(await imgFile.arrayBuffer());
+          if (imgBuf.length === 0 || imgBuf.length > 2 * 1024 * 1024) {
+            return sendJson(res, 413, { error: 'Ukuran gambar iklan maksimal 2 MB.' });
+          }
+          const kind = detectMediaMagic(imgBuf);
+          if (kind !== 'png' && kind !== 'jpg' && kind !== 'webp') {
+            return sendJson(res, 400, { error: 'Gambar iklan harus berformat PNG, JPG, atau WebP.' });
+          }
+          const tag = crypto.randomBytes(4).toString('hex');
+          const fname = `sponsor-ad-${tag}.${kind}`;
+          await fsp.writeFile(path.join(uploadsDir, fname), imgBuf);
+          const url = `/uploads/public/${fname}`;
+          const updated = await admin.updateConfig({ adImageUrl: url });
+          return sendJson(res, 200, { ok: true, adImageUrl: url, config: updated });
+        }
+
+        return sendJson(res, 404, { error: 'Endpoint admin tidak ditemukan.' });
+      }
+
+      // 2. Public recent gallery (max 50)
       if (req.method === 'GET' && pathname === '/api/recent') {
         const recent = await store.getRecent();
         return sendJson(res, 200, recent, { 'Cache-Control': 'no-cache' });
@@ -156,15 +317,21 @@ export async function createAppServer(opts = {}) {
 
       // 2b. Community moderation delete endpoint
       if (req.method === 'DELETE' && pathname.startsWith('/api/recent/')) {
+        const isAdmin = admin.isAuthenticated(req);
+        if (!isAdmin && !admin.config.allowPublicDelete) {
+          return sendJson(res, 403, { error: 'Fitur hapus publik sedang dinonaktifkan oleh Admin.' });
+        }
         const ip = getClientIp(req);
-        const delLimit = checkDeleteLimit(ip);
-        if (!delLimit.allowed) {
-          return sendJson(
-            res,
-            429,
-            { error: `Terlalu banyak permintaan hapus. Coba lagi dalam ${delLimit.retryAfterSec} detik.` },
-            { 'Retry-After': String(delLimit.retryAfterSec) }
-          );
+        if (!isAdmin) {
+          const delLimit = checkDeleteLimit(ip);
+          if (!delLimit.allowed) {
+            return sendJson(
+              res,
+              429,
+              { error: `Terlalu banyak permintaan hapus. Coba lagi dalam ${delLimit.retryAfterSec} detik.` },
+              { 'Retry-After': String(delLimit.retryAfterSec) }
+            );
+          }
         }
         const id = pathname.slice('/api/recent/'.length);
         if (!/^[a-f0-9]{16}$/.test(id)) {
@@ -174,6 +341,7 @@ export async function createAppServer(opts = {}) {
         if (!deleted) {
           return sendJson(res, 404, { error: 'Stiker tidak ditemukan.' });
         }
+        admin.trackEvent('delete_gallery', id, ip);
         return sendJson(res, 200, { ok: true, id });
       }
 
@@ -278,6 +446,7 @@ export async function createAppServer(opts = {}) {
         };
 
         await store.addItem(item);
+        admin.trackEvent('publish', `${creator} (${durationSec}d)`, ip);
         return sendJson(res, 201, item);
       }
 
@@ -409,12 +578,17 @@ export async function createAppServer(opts = {}) {
         }
       }
 
-      // 6. Static frontend files
+      // 6. Static frontend files (+ /admin route)
       if (req.method === 'GET' || req.method === 'HEAD') {
         if (pathname.startsWith('/api/') || pathname.startsWith('/uploads/')) {
           return sendJson(res, 404, { error: 'Endpoint atau file tidak ditemukan.' });
         }
-        const safeRel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+        const isAdminRoute = pathname === '/admin' || pathname === '/admin/';
+        const safeRel = isAdminRoute
+          ? 'admin.html'
+          : pathname === '/'
+            ? 'index.html'
+            : pathname.replace(/^\/+/, '');
         const resolved = path.resolve(publicDir, safeRel);
         if (!resolved.startsWith(path.resolve(publicDir))) {
           return sendJson(res, 403, { error: 'Akses ditolak.' });

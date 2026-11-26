@@ -86,6 +86,12 @@ export function initPublicGallery() {
       video.play().catch(() => stopCurrent());
       showToast('Ketuk lagi untuk suara.', 'info', 1500);
     });
+
+    fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'play_gallery', detail: item.creator || 'Anonim' })
+    }).catch(() => {});
   }
 
   function renderItems(items) {

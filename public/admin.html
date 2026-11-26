@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#141413" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>StikSound Lite — Admin &amp; VPS Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #141413;
+      --surface: #1E1E1C;
+      --surface-alt: #272724;
+      --border: #2E2E2B;
+      --border-strong: #3F3F3A;
+      --ink: #F4F4F0;
+      --ink-muted: #B8B8B2;
+      --ink-soft: #8A8A84;
+      --accent: #22C55E;
+      --accent-soft: rgba(34, 197, 94, 0.16);
+      --accent-ink: #052E16;
+      --yellow: #FACC15;
+      --yellow-ink: #1C1917;
+      --danger: #EF4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      padding-bottom: 48px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(20, 20, 19, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+    .brand-title { font-weight: 800; font-size: 1rem; display: flex; align-items: center; gap: 6px; }
+    .badge-admin {
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--yellow);
+      color: var(--yellow-ink);
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 1s infinite alternate;
+    }
+    @keyframes pulse { from { opacity: 1; } to { opacity: 0.3; } }
+    .wrap {
+      max-width: 680px;
+      margin: 14px auto 0;
+      padding: 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-title { margin: 0; font-size: 0.96rem; font-weight: 800; }
+    .sub-text { margin: 0; font-size: 0.78rem; color: var(--ink-muted); }
+    .btn {
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-sm { min-height: 34px; padding: 0 10px; font-size: 0.75rem; border-radius: 9px; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+    .btn-secondary { background: var(--surface-alt); border-color: var(--border-strong); color: var(--ink); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(239, 68, 68, 0.3); }
+    .input, .textarea {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--ink);
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 16px;
+    }
+    .textarea { min-height: 72px; resize: vertical; }
+    .tab-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      min-height: 40px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--surface-alt); color: var(--ink); border: 1px solid var(--border-strong); }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (min-width: 520px) {
+      .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .stat-label { font-size: 0.7rem; color: var(--ink-muted); font-weight: 600; }
+    .stat-val { font-size: 1.15rem; font-weight: 800; color: var(--ink); }
+    .stat-val.green { color: var(--accent); }
+    .stat-val.yellow { color: var(--yellow); }
+    .meter-bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .meter-fill { height: 100%; background: var(--accent); width: 0%; transition: width 250ms ease; }
+    .event-list {
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .event-row {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+    .event-meta { font-size: 0.68rem; color: var(--ink-soft); }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+    .toggle-switch {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 50px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 2.5px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--ink-soft);
+      transition: transform 150ms ease, background-color 140ms;
+    }
+    .toggle-switch:checked { background: var(--accent); border-color: var(--accent); }
+    .toggle-switch:checked::after { background: #FFFFFF; transform: translateX(21px); }
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 0.78rem; font-weight: 700; color: var(--ink-muted); display: flex; justify-content: space-between; }
+    .gallery-admin-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (min-width: 540px) {
+      .gallery-admin-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    .g-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.7rem;
+    }
+    .g-item img { width: 100%; aspect-ratio: 1/1; object-fit: contain; border-radius: 8px; background: #242422; }
+    .ad-preview-img {
+      max-height: 160px;
+      border-radius: 12px;
+      object-fit: contain;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .timer-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      overflow: hidden;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--yellow);
+      transition: width 100ms linear;
+    }
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      background: var(--accent);
+      color: var(--accent-ink);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="/icon.svg" alt="" width="28" height="28" style="border-radius:8px" />
+        <div class="brand-title">
+          <span>StikSound</span>
+          <span class="badge-admin">ADMIN</span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="live-pill hidden" id="live-badge"><span class="live-dot"></span>LIVE</span>
+        <a href="/" class="btn btn-sm btn-secondary">Buka Web</a>
+        <button type="button" class="btn btn-sm btn-danger hidden" id="btn-logout">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Login View -->
+    <section class="card" id="login-view">
+      <h1 class="card-title">Login Admin StikSound Lite</h1>
+      <p class="sub-text">Pantau trafik realtime, kesehatan VPS, moderasi stiker, dan atur pop-up iklan timer ekspor.</p>
+      <form id="login-form" style="display:flex;flex-direction:column;gap:10px">
+        <input type="password" id="input-password" class="input" placeholder="Masukkan password admin..." required />
+        <button type="submit" class="btn btn-primary">Masuk Dashboard</button>
+      </form>
+    </section>
+
+    <!-- Authenticated Dashboard View -->
+    <div id="dashboard-view" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <nav class="tab-nav">
+        <button type="button" class="tab-btn active" data-tab="monitor">Realtime &amp; VPS</button>
+        <button type="button" class="tab-btn" data-tab="ads">Iklan &amp; Timer</button>
+        <button type="button" class="tab-btn" data-tab="features">Fitur &amp; Galeri</button>
+      </nav>
+
+      <!-- TAB 1: REALTIME & VPS HEALTH -->
+      <section class="card" id="tab-monitor">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Kesehatan VPS &amp; Resource Server</h2>
+            <p class="sub-text mono" id="vps-host-info">Memuat info server...</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-secondary" id="btn-refresh-now">Refresh</button>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-box">
+            <span class="stat-label">RAM App Node.js</span>
+            <span class="stat-val green mono" id="vps-app-ram">0 MB</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">CPU Load (1m)</span>
+            <span class="stat-val mono" id="vps-cpu-load">0.00</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Disk Stiker Publik</span>
+            <span class="stat-val yellow mono" id="vps-disk-usage">0 KB</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Uptime Server</span>
+            <span class="stat-val mono" id="vps-uptime">0m</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label">
+            <span>Penggunaan RAM VPS Total</span>
+            <span class="mono" id="vps-sys-ram-label">0 / 0 MB (0%)</span>
+          </div>
+          <div class="meter-bar">
+            <div class="meter-fill" id="vps-sys-ram-bar"></div>
+          </div>
+        </div>
+
+        <div class="card-head" style="margin-top:4px">
+          <h3 class="card-title">Interaksi Pengunjung Realtime</h3>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-reset-stats">Reset Angka</button>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-box">
+            <span class="stat-label">Online (2m terakhir)</span>
+            <span class="stat-val green mono" id="st-online">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Total Kunjungan</span>
+            <span class="stat-val mono" id="st-visits">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Upload Media</span>
+            <span class="stat-val mono" id="st-uploads">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Ekspor Video MP4</span>
+            <span class="stat-val green mono" id="st-mp4">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Ekspor Statis WebP</span>
+            <span class="stat-val mono" id="st-webp">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Publish ke Galeri</span>
+            <span class="stat-val yellow mono" id="st-publish">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Putar Galeri</span>
+            <span class="stat-val mono" id="st-plays">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Tayang / Klik Iklan</span>
+            <span class="stat-val yellow mono" id="st-ads">0 / 0</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label"><span>Aktivitas Live Terbaru</span></div>
+          <div class="event-list" id="event-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PRE-EXPORT AD & TIMER (5-15s) -->
+      <section class="card hidden" id="tab-ads">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Iklan Pop-up &amp; Timer Sebelum Ekspor</h2>
+            <p class="sub-text">Tampilkan gambar PNG/banner atau teks sponsor selama 5–15 detik sebelum user mengunduh stiker.</p>
+          </div>
+        </div>
+
+        <label class="switch-row">
+          <div>
+            <div style="font-weight:800;font-size:0.88rem">Aktifkan Iklan Sebelum Ekspor</div>
+            <div class="sub-text">Default NONAKTIF (bisa dinyalakan kapan saja).</div>
+          </div>
+          <input type="checkbox" id="cfg-ad-enabled" class="toggle-switch" />
+        </label>
+
+        <div class="field-group">
+          <div class="field-label">
+            <span>Durasi Garis Timer Iklan (5 – 15 Detik)</span>
+            <span class="mono" style="color:var(--yellow)" id="val-ad-dur">7 detik</span>
+          </div>
+          <input type="range" id="cfg-ad-duration" min="5" max="15" step="1" value="7" />
+        </div>
+
+        <div class="field-group">
+          <div class="field-label"><span>Gambar Banner Iklan (PNG / JPG / WebP, Maks. 2 MB)</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input type="file" id="input-ad-image" accept="image/png,image/jpeg,image/webp" class="input" style="flex:1" />
+            <button type="button" class="btn btn-secondary" id="btn-upload-ad-img">Upload Gambar</button>
+            <button type="button" class="btn btn-danger" id="btn-clear-ad-img">Hapus Gambar</button>
+          </div>
+          <img id="ad-img-preview" class="ad-preview-img hidden" alt="Preview Iklan" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cfg-ad-title">Judul Pop-up Iklan</label>
+          <input type="text" id="cfg-ad-title" class="input" maxlength="60" placeholder="Sponsor StikSound Lite" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cfg-ad-text">Teks / Pesan Iklan</label>
+          <textarea id="cfg-ad-text" class="textarea" maxlength="220" placeholder="Tulis pesan promo atau informasi sponsor..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cfg-ad-link">Link Tujuan Saat Iklan Diklik (Opsional)</label>
+          <input type="url" id="cfg-ad-link" class="input" placeholder="https://heyalk.com" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cfg-ad-cta">Teks Tombol Link</label>
+          <input type="text" id="cfg-ad-cta" class="input" maxlength="32" placeholder="Kunjungi Sponsor" />
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary" style="flex:1" id="btn-save-ad">Simpan Setelan Iklan</button>
+          <button type="button" class="btn btn-secondary" id="btn-preview-ad">Tes Pop-up Timer</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: FEATURES & GALLERY MODERATION -->
+      <section class="card hidden" id="tab-features">
+        <h2 class="card-title">Kontrol Fitur Website</h2>
+
+        <div class="field-group">
+          <div class="field-label">
+            <span>Batas Maksimal Stiker Galeri Terbaru</span>
+            <span class="mono" style="color:var(--accent)" id="val-gallery-max">50 stiker</span>
+          </div>
+          <input type="range" id="cfg-gallery-max" min="10" max="100" step="5" value="50" />
+        </div>
+
+        <label class="switch-row">
+          <div>
+            <div style="font-weight:700;font-size:0.86rem">Izinkan Pengunjung Hapus Stiker Publik</div>
+            <div class="sub-text">Moderasi komunitas untuk menghapus stiker tidak pantas.</div>
+          </div>
+          <input type="checkbox" id="cfg-allow-delete" class="toggle-switch" checked />
+        </label>
+
+        <label class="switch-row">
+          <div>
+            <div style="font-weight:700;font-size:0.86rem">Default Nyalakan "Tampilkan di Galeri" Saat Ekspor</div>
+            <div class="sub-text">Otomatis centang opsi bagikan ke publik di tab Ekspor.</div>
+          </div>
+          <input type="checkbox" id="cfg-default-publish" class="toggle-switch" checked />
+        </label>
+
+        <label class="switch-row">
+          <div>
+            <div style="font-weight:700;font-size:0.86rem">Tampilkan Tombol Donate QRIS di Header</div>
+            <div class="sub-text">Menampilkan tombol traktir kopi QRIS heyalkstore.</div>
+          </div>
+          <input type="checkbox" id="cfg-show-donate" class="toggle-switch" checked />
+        </label>
+
+        <div class="field-group">
+          <label class="field-label" for="cfg-alert-text">Teks Banner Alert Galeri Publik</label>
+          <textarea id="cfg-alert-text" class="textarea" maxlength="240"></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cfg-new-pass">Ganti Password Admin (Kosongkan jika tidak diganti)</label>
+          <input type="password" id="cfg-new-pass" class="input" placeholder="Minimal 6 karakter..." />
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btn-save-features">Simpan Kontrol Fitur</button>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:6px 0" />
+
+        <div class="card-head">
+          <h3 class="card-title">Moderasi Stiker Galeri (<span id="admin-gallery-count">0</span>)</h3>
+        </div>
+        <div class="gallery-admin-grid" id="admin-gallery-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Live Preview Modal for Pre-Export Ad Countdown -->
+  <div class="modal-backdrop hidden" id="modal-test-ad">
+    <div class="modal-card">
+      <div class="card-head">
+        <strong id="test-ad-title">Sponsor StikSound</strong>
+        <span class="mono" style="font-size:0.78rem;color:var(--yellow)" id="test-ad-countdown">7d</span>
+      </div>
+      <div class="timer-track">
+        <div class="timer-fill" id="test-ad-bar"></div>
+      </div>
+      <img id="test-ad-img" class="ad-preview-img hidden" alt="Sponsor" />
+      <p class="sub-text" id="test-ad-text" style="font-size:0.86rem;color:var(--ink)"></p>
+      <a id="test-ad-cta" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-secondary hidden">Lihat Sponsor</a>
+      <button type="button" class="btn btn-primary" id="btn-test-ad-done" disabled>Menyiapkan Ekspor... (7d)</button>
+    </div>
+  </div>
+
+  <div id="toast-box" class="toast hidden"></div>
+
+  <script>
+    const loginView = document.getElementById('login-view');
+    const dashView = document.getElementById('dashboard-view');
+    const liveBadge = document.getElementById('live-badge');
+    const btnLogout = document.getElementById('btn-logout');
+    const toastBox = document.getElementById('toast-box');
+    let pollTimer = null;
+    let currentCfg = {};
+
+    function toast(msg) {
+      toastBox.textContent = msg;
+      toastBox.classList.remove('hidden');
+      setTimeout(() => toastBox.classList.add('hidden'), 2400);
+    }
+
+    function fmtDuration(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return h > 0 ? `${h}j ${m}m` : `${m}m ${sec % 60}d`;
+    }
+
+    function fmtAgo(iso) {
+      const d = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+      if (d < 60) return `${d}d lalu`;
+      if (d < 3600) return `${Math.floor(d / 60)}m lalu`;
+      return `${Math.floor(d / 3600)}j lalu`;
+    }
+
+    async function fetchOverview(populateForms = false) {
+      const res = await fetch('/api/admin/overview', { cache: 'no-store' });
+      if (res.status === 401) {
+        stopPolling();
+        loginView.classList.remove('hidden');
+        dashView.classList.add('hidden');
+        liveBadge.classList.add('hidden');
+        btnLogout.classList.add('hidden');
+        return false;
+      }
+      if (!res.ok) return false;
+      const data = await res.json();
+
+      loginView.classList.add('hidden');
+      dashView.classList.remove('hidden');
+      liveBadge.classList.remove('hidden');
+      btnLogout.classList.remove('hidden');
+
+      // VPS Metrics
+      const v = data.vps;
+      document.getElementById('vps-host-info').textContent = `${v.hostname} • ${v.platform} • Node ${v.nodeVersion} (${v.cpuCores} Core)`;
+      document.getElementById('vps-app-ram').textContent = `${v.processRamMb} MB`;
+      document.getElementById('vps-cpu-load').textContent = `${v.loadAvg[0]} / ${v.loadAvg[1]}`;
+      document.getElementById('vps-disk-usage').textContent = `${v.uploadsSizeKb} KB (${v.uploadsCount} file)`;
+      document.getElementById('vps-uptime').textContent = fmtDuration(v.appUptimeSec);
+      document.getElementById('vps-sys-ram-label').textContent = `${v.sysUsedRamMb} / ${v.sysTotalRamMb} MB (${v.sysRamPct}%)`;
+      document.getElementById('vps-sys-ram-bar').style.width = `${Math.min(100, v.sysRamPct)}%`;
+
+      // Realtime Counters
+      const r = data.realtime;
+      const c = r.counters;
+      document.getElementById('st-online').textContent = r.onlineNow;
+      document.getElementById('st-visits').textContent = c.visits;
+      document.getElementById('st-uploads').textContent = c.visualUploads + c.audioUploads;
+      document.getElementById('st-mp4').textContent = c.mp4Exports;
+      document.getElementById('st-webp').textContent = c.webpExports;
+      document.getElementById('st-publish').textContent = c.publishes;
+      document.getElementById('st-plays').textContent = c.galleryPlays;
+      document.getElementById('st-ads').textContent = `${c.adViews} / ${c.adClicks}`;
+
+      // Live Event Feed
+      const evList = document.getElementById('event-list');
+      evList.innerHTML = '';
+      if (!r.recentEvents || r.recentEvents.length === 0) {
+        evList.innerHTML = '<div class="sub-text" style="padding:10px">Belum ada aktivitas terekam.</div>';
+      } else {
+        for (const ev of r.recentEvents) {
+          const row = document.createElement('div');
+          row.className = 'event-row';
+          const left = document.createElement('div');
+          left.innerHTML = `<strong>${ev.label}</strong> ${ev.detail ? `<span class="mono" style="color:var(--accent)">(${ev.detail})</span>` : ''}`;
+          const right = document.createElement('div');
+          right.className = 'event-meta mono';
+          right.textContent = `${ev.ipMask} • ${fmtAgo(ev.time)}`;
+          row.append(left, right);
+          evList.appendChild(row);
+        }
+      }
+
+      // Admin Gallery Moderation
+      document.getElementById('admin-gallery-count').textContent = data.gallery.length;
+      const gGrid = document.getElementById('admin-gallery-grid');
+      gGrid.innerHTML = '';
+      for (const item of data.gallery) {
+        const card = document.createElement('div');
+        card.className = 'g-item';
+        const img = document.createElement('img');
+        img.src = item.thumbUrl;
+        img.loading = 'lazy';
+        const meta = document.createElement('div');
+        meta.style.overflow = 'hidden';
+        meta.style.textOverflow = 'ellipsis';
+        meta.style.whiteSpace = 'nowrap';
+        meta.textContent = `${item.creator} (${item.durationSec}d)`;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-sm btn-danger';
+        delBtn.textContent = 'Hapus';
+        delBtn.onclick = async () => {
+          await fetch(`/api/recent/${item.id}`, { method: 'DELETE' });
+          toast('Stiker dihapus');
+          fetchOverview(false);
+        };
+        card.append(img, meta, delBtn);
+        gGrid.appendChild(card);
+      }
+
+      if (populateForms && data.config) {
+        currentCfg = data.config;
+        document.getElementById('cfg-ad-enabled').checked = Boolean(currentCfg.adEnabled);
+        document.getElementById('cfg-ad-duration').value = currentCfg.adDurationSec || 7;
+        document.getElementById('val-ad-dur').textContent = `${currentCfg.adDurationSec || 7} detik`;
+        document.getElementById('cfg-ad-title').value = currentCfg.adTitle || '';
+        document.getElementById('cfg-ad-text').value = currentCfg.adText || '';
+        document.getElementById('cfg-ad-link').value = currentCfg.adLinkUrl || '';
+        document.getElementById('cfg-ad-cta').value = currentCfg.adCtaText || '';
+
+        const adPreview = document.getElementById('ad-img-preview');
+        if (currentCfg.adImageUrl) {
+          adPreview.src = currentCfg.adImageUrl;
+          adPreview.classList.remove('hidden');
+        } else {
+          adPreview.classList.add('hidden');
+        }
+
+        document.getElementById('cfg-gallery-max').value = currentCfg.galleryMaxItems || 50;
+        document.getElementById('val-gallery-max').textContent = `${currentCfg.galleryMaxItems || 50} stiker`;
+        document.getElementById('cfg-allow-delete').checked = Boolean(currentCfg.allowPublicDelete);
+        document.getElementById('cfg-default-publish').checked = Boolean(currentCfg.defaultPublishOn);
+        document.getElementById('cfg-show-donate').checked = Boolean(currentCfg.showDonateButton);
+        document.getElementById('cfg-alert-text').value = currentCfg.galleryAlertText || '';
+      }
+      return true;
+    }
+
+    function startPolling() {
+      stopPolling();
+      pollTimer = setInterval(() => fetchOverview(false), 3000);
+    }
+
+    function stopPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = null;
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const password = document.getElementById('input-password').value;
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'Login gagal');
+        return;
+      }
+      document.getElementById('input-password').value = '';
+      toast('Login berhasil!');
+      await fetchOverview(true);
+      startPolling();
+    });
+
+    btnLogout.addEventListener('click', async () => {
+      await fetch('/api/admin/logout', { method: 'POST' });
+      stopPolling();
+      loginView.classList.remove('hidden');
+      dashView.classList.add('hidden');
+      liveBadge.classList.add('hidden');
+      btnLogout.classList.add('hidden');
+    });
+
+    document.getElementById('btn-refresh-now').addEventListener('click', () => {
+      fetchOverview(false);
+      toast('Data diperbarui');
+    });
+
+    document.getElementById('btn-reset-stats').addEventListener('click', async () => {
+      await fetch('/api/admin/reset-stats', { method: 'POST' });
+      toast('Statistik di-reset');
+      fetchOverview(false);
+    });
+
+    // Tab navigation
+    document.querySelector('.tab-nav').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tab]');
+      if (!btn) return;
+      const t = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      document.getElementById('tab-monitor').classList.toggle('hidden', t !== 'monitor');
+      document.getElementById('tab-ads').classList.toggle('hidden', t !== 'ads');
+      document.getElementById('tab-features').classList.toggle('hidden', t !== 'features');
+    });
+
+    document.getElementById('cfg-ad-duration').addEventListener('input', (e) => {
+      document.getElementById('val-ad-dur').textContent = `${e.target.value} detik`;
+    });
+
+    document.getElementById('cfg-gallery-max').addEventListener('input', (e) => {
+      document.getElementById('val-gallery-max').textContent = `${e.target.value} stiker`;
+    });
+
+    document.getElementById('btn-upload-ad-img').addEventListener('click', async () => {
+      const f = document.getElementById('input-ad-image').files?.[0];
+      if (!f) {
+        toast('Pilih file gambar PNG/JPG/WebP terlebih dahulu');
+        return;
+      }
+      const fd = new FormData();
+      fd.append('image', f);
+      const res = await fetch('/api/admin/ad-image', { method: 'POST', body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'Gagal upload gambar');
+        return;
+      }
+      currentCfg.adImageUrl = data.adImageUrl;
+      const adPreview = document.getElementById('ad-img-preview');
+      adPreview.src = data.adImageUrl;
+      adPreview.classList.remove('hidden');
+      toast('Gambar iklan berhasil diunggah!');
+    });
+
+    document.getElementById('btn-clear-ad-img').addEventListener('click', async () => {
+      currentCfg.adImageUrl = '';
+      document.getElementById('ad-img-preview').classList.add('hidden');
+      await fetch('/api/admin/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adImageUrl: '' })
+      });
+      toast('Gambar iklan dihapus');
+    });
+
+    document.getElementById('btn-save-ad').addEventListener('click', async () => {
+      const payload = {
+        adEnabled: document.getElementById('cfg-ad-enabled').checked,
+        adDurationSec: Number(document.getElementById('cfg-ad-duration').value),
+        adTitle: document.getElementById('cfg-ad-title').value,
+        adText: document.getElementById('cfg-ad-text').value,
+        adLinkUrl: document.getElementById('cfg-ad-link').value,
+        adCtaText: document.getElementById('cfg-ad-cta').value
+      };
+      const res = await fetch('/api/admin/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const d = await res.json();
+        currentCfg = d.config;
+        toast('Setelan iklan & timer disimpan!');
+      }
+    });
+
+    document.getElementById('btn-save-features').addEventListener('click', async () => {
+      const payload = {
+        galleryMaxItems: Number(document.getElementById('cfg-gallery-max').value),
+        allowPublicDelete: document.getElementById('cfg-allow-delete').checked,
+        defaultPublishOn: document.getElementById('cfg-default-publish').checked,
+        showDonateButton: document.getElementById('cfg-show-donate').checked,
+        galleryAlertText: document.getElementById('cfg-alert-text').value,
+        newPassword: document.getElementById('cfg-new-pass').value
+      };
+      const res = await fetch('/api/admin/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        document.getElementById('cfg-new-pass').value = '';
+        toast('Kontrol fitur berhasil disimpan!');
+        fetchOverview(true);
+      }
+    });
+
+    // Live Ad Countdown Preview inside /admin
+    const testAdModal = document.getElementById('modal-test-ad');
+    const btnTestAdDone = document.getElementById('btn-test-ad-done');
+    let adPreviewTimer = null;
+
+    document.getElementById('btn-preview-ad').addEventListener('click', () => {
+      const dur = Number(document.getElementById('cfg-ad-duration').value) || 7;
+      document.getElementById('test-ad-title').textContent = document.getElementById('cfg-ad-title').value || 'Sponsor StikSound';
+      document.getElementById('test-ad-text').textContent = document.getElementById('cfg-ad-text').value || '';
+      const imgEl = document.getElementById('test-ad-img');
+      if (currentCfg.adImageUrl) {
+        imgEl.src = currentCfg.adImageUrl;
+        imgEl.classList.remove('hidden');
+      } else {
+        imgEl.classList.add('hidden');
+      }
+      const ctaEl = document.getElementById('test-ad-cta');
+      const linkVal = document.getElementById('cfg-ad-link').value.trim();
+      if (linkVal) {
+        ctaEl.href = linkVal;
+        ctaEl.textContent = document.getElementById('cfg-ad-cta').value || 'Lihat Sponsor';
+        ctaEl.classList.remove('hidden');
+      } else {
+        ctaEl.classList.add('hidden');
+      }
+
+      const bar = document.getElementById('test-ad-bar');
+      const cd = document.getElementById('test-ad-countdown');
+      bar.style.width = '100%';
+      btnTestAdDone.disabled = true;
+      testAdModal.classList.remove('hidden');
+
+      const started = performance.now();
+      clearInterval(adPreviewTimer);
+      adPreviewTimer = setInterval(() => {
+        const elapsed = (performance.now() - started) / 1000;
+        const rem = Math.max(0, dur - elapsed);
+        const pct = Math.max(0, (rem / dur) * 100);
+        bar.style.width = `${pct}%`;
+        cd.textContent = `${Math.ceil(rem)}d`;
+        if (rem <= 0) {
+          clearInterval(adPreviewTimer);
+          btnTestAdDone.disabled = false;
+          btnTestAdDone.textContent = 'Timer Selesai — Lanjut Ekspor ✓ (Tutup)';
+        } else {
+          btnTestAdDone.textContent = `Menyiapkan Ekspor... (${Math.ceil(rem)}d)`;
+        }
+      }, 80);
+    });
+
+    btnTestAdDone.addEventListener('click', () => {
+      clearInterval(adPreviewTimer);
+      testAdModal.classList.add('hidden');
+    });
+
+    // Try auto-session on load
+    fetchOverview(true).then((ok) => {
+      if (ok) startPolling();
+    });
+  </script>
+</body>
+</html>
