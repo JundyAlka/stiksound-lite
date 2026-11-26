@@ -1,0 +1,18 @@
+{
+  "name": "StikSound Lite — Pembuat Stiker WA Bersuara",
+  "short_name": "StikSound",
+  "description": "Buat stiker WhatsApp bersuara dari gambar, GIF, atau video klip langsung di browser HP.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF8F4",
+  "theme_color": "#FAF8F4",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

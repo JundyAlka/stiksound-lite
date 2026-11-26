@@ -1,0 +1,207 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { createAppServer } from './index.js';
+import { StickerStore } from './store.js';
+
+function makeValidMp4Buffer(size = 64) {
+  const buf = Buffer.alloc(size, 0);
+  buf.writeUInt32BE(24, 0);
+  buf.write('ftypisom', 4, 'ascii');
+  return buf;
+}
+
+function makeValidWebpBuffer(size = 64) {
+  const buf = Buffer.alloc(size, 0);
+  buf.write('RIFF', 0, 'ascii');
+  buf.writeUInt32LE(size - 8, 4);
+  buf.write('WEBP', 8, 'ascii');
+  buf.write('VP8 ', 12, 'ascii');
+  return buf;
+}
+
+async function startTestServer(opts = {}) {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'stiksound-test-'));
+  const dataDir = path.join(tmpDir, 'data');
+  const uploadsDir = path.join(tmpDir, 'uploads');
+  const { server } = await createAppServer({
+    dataDir,
+    uploadsDir,
+    rateLimitMax: opts.rateLimitMax ?? 50,
+    maxItems: 10
+  });
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  return {
+    baseUrl,
+    dataDir,
+    uploadsDir,
+    close: async () => {
+      await new Promise((resolve) => server.close(resolve));
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
+  };
+}
+
+async function publishSticker(baseUrl, { creator = 'Budi', videoBuf, thumbBuf, durationSec = '3.5', isAnimated = 'true' } = {}) {
+  const form = new FormData();
+  form.append('video', new Blob([videoBuf || makeValidMp4Buffer()], { type: 'video/mp4' }), 'stiker.mp4');
+  form.append('thumb', new Blob([thumbBuf || makeValidWebpBuffer()], { type: 'image/webp' }), 'thumb.webp');
+  form.append('creator', creator);
+  form.append('durationSec', durationSec);
+  form.append('isAnimated', isAnimated);
+
+  return fetch(`${baseUrl}/api/publish`, { method: 'POST', body: form });
+}
+
+test('GET /api/recent starts empty and /api/health returns ok (default maxItems is 50)', async () => {
+  const defaultStore = new StickerStore({ dataDir: os.tmpdir(), uploadsDir: os.tmpdir() });
+  assert.equal(defaultStore.maxItems, 50);
+  const ctx = await startTestServer();
+  try {
+    const h = await fetch(`${ctx.baseUrl}/api/health`).then((r) => r.json());
+    assert.equal(h.ok, true);
+    assert.equal(h.count, 0);
+
+    const recent = await fetch(`${ctx.baseUrl}/api/recent`).then((r) => r.json());
+    assert.deepEqual(recent, []);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('POST /api/publish rejects invalid magic bytes and sanitizes XSS creator names', async () => {
+  const ctx = await startTestServer();
+  try {
+    const badRes = await publishSticker(ctx.baseUrl, {
+      videoBuf: Buffer.from('not-a-real-mp4-payload-at-all'),
+      thumbBuf: makeValidWebpBuffer()
+    });
+    assert.equal(badRes.status, 400);
+
+    const xssRes = await publishSticker(ctx.baseUrl, {
+      creator: '<script>alert(1)</script>  Siti   Keren_1234567890'
+    });
+    assert.equal(xssRes.status, 201);
+    const created = await xssRes.json();
+    assert.equal(created.creator.includes('<'), false);
+    assert.ok(created.creator.length <= 24);
+    assert.equal(created.creator, 'alert(1) Siti Keren_1234');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('Rolling FIFO 10-item limit keeps newest 10 and deletes physical files of item #1', async () => {
+  const ctx = await startTestServer({ rateLimitMax: 50 });
+  try {
+    const published = [];
+    for (let i = 1; i <= 11; i++) {
+      const res = await publishSticker(ctx.baseUrl, { creator: `Pembuat_${i}` });
+      assert.equal(res.status, 201);
+      published.push(await res.json());
+    }
+
+    const recent = await fetch(`${ctx.baseUrl}/api/recent`).then((r) => r.json());
+    assert.equal(recent.length, 10);
+    assert.equal(recent[0].creator, 'Pembuat_11');
+    assert.equal(recent[9].creator, 'Pembuat_2');
+
+    // Allow async unlink to settle
+    await new Promise((r) => setTimeout(r, 100));
+
+    const first = published[0];
+    const files = await fs.readdir(ctx.uploadsDir);
+    assert.equal(files.includes(path.basename(first.videoUrl)), false);
+    assert.equal(files.includes(path.basename(first.thumbUrl)), false);
+    assert.equal(files.length, 20); // 10 video + 10 webp
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('GET /uploads/public serves Range requests, security headers, and blocks traversal', async () => {
+  const ctx = await startTestServer();
+  try {
+    const res = await publishSticker(ctx.baseUrl, { videoBuf: makeValidMp4Buffer(128) });
+    const item = await res.json();
+
+    const fullRes = await fetch(`${ctx.baseUrl}${item.videoUrl}`);
+    assert.equal(fullRes.status, 200);
+    assert.equal(fullRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(fullRes.headers.get('cache-control'), /max-age=86400/);
+
+    const rangeRes = await fetch(`${ctx.baseUrl}${item.videoUrl}`, {
+      headers: { Range: 'bytes=0-15' }
+    });
+    assert.equal(rangeRes.status, 206);
+    assert.equal(rangeRes.headers.get('content-range'), 'bytes 0-15/128');
+    const chunk = Buffer.from(await rangeRes.arrayBuffer());
+    assert.equal(chunk.length, 16);
+
+    const badPath1 = await fetch(`${ctx.baseUrl}/uploads/public/..%2F..%2Fetc%2Fpasswd`);
+    assert.equal(badPath1.status, 400);
+    const badPath2 = await fetch(`${ctx.baseUrl}/uploads/public/invalid.mp4`);
+    assert.equal(badPath2.status, 400);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('Rate limiter returns 429 after 5 uploads on default limit', async () => {
+  const ctx = await startTestServer({ rateLimitMax: 5 });
+  try {
+    for (let i = 0; i < 5; i++) {
+      const r = await publishSticker(ctx.baseUrl, { creator: `U${i}` });
+      assert.equal(r.status, 201);
+    }
+    const blocked = await publishSticker(ctx.baseUrl, { creator: 'U6' });
+    assert.equal(blocked.status, 429);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('GET /api/myinstants blocks non-myinstants hosts and private IPs', async () => {
+  const ctx = await startTestServer();
+  try {
+    const r1 = await fetch(`${ctx.baseUrl}/api/myinstants?url=${encodeURIComponent('http://127.0.0.1:3000/api/recent')}`);
+    assert.equal(r1.status, 403);
+
+    const r2 = await fetch(`${ctx.baseUrl}/api/myinstants?url=${encodeURIComponent('https://example.com/sound.mp3')}`);
+    assert.equal(r2.status, 403);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('DELETE /api/recent/:id removes sticker and deletes physical files', async () => {
+  const ctx = await startTestServer();
+  try {
+    const res = await publishSticker(ctx.baseUrl, { creator: 'HapusIni' });
+    assert.equal(res.status, 201);
+    const created = await res.json();
+
+    const delRes = await fetch(`${ctx.baseUrl}/api/recent/${created.id}`, { method: 'DELETE' });
+    assert.equal(delRes.status, 200);
+    const delJson = await delRes.json();
+    assert.equal(delJson.ok, true);
+
+    const recent = await fetch(`${ctx.baseUrl}/api/recent`).then((r) => r.json());
+    assert.equal(recent.length, 0);
+
+    await new Promise((r) => setTimeout(r, 80));
+    const files = await fs.readdir(ctx.uploadsDir);
+    assert.equal(files.length, 0);
+
+    const missing = await fetch(`${ctx.baseUrl}/api/recent/${created.id}`, { method: 'DELETE' });
+    assert.equal(missing.status, 404);
+  } finally {
+    await ctx.close();
+  }
+});

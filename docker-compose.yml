@@ -1,0 +1,14 @@
+services:
+  stiksound:
+    build: .
+    container_name: stiksound-lite
+    restart: unless-stopped
+    mem_limit: 128m
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+    environment:
+      - NODE_ENV=production
+      - PORT=3000

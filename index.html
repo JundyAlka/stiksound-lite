@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF8F4" id="meta-theme-light" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141413" id="meta-theme-dark" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>StikSound Lite — Sound Stiker WA</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <div class="app-root">
+    <!-- Compact Top Bar -->
+    <header class="top-bar">
+      <div class="top-bar-inner">
+        <a href="/" class="brand" aria-label="StikSound Lite">
+          <img src="/icon.svg" alt="" class="brand-icon" width="32" height="32" />
+          <div class="brand-text">
+            <span class="brand-title">StikSound <span class="brand-tag">LITE</span></span>
+            <span class="brand-sub">Sound Stiker WA</span>
+          </div>
+        </a>
+        <div class="top-actions">
+          <button type="button" class="donate-btn" id="btn-donate" aria-label="Dukung developer" title="Traktir kopi developer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <span>Donate</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-theme" aria-label="Ganti mode terang/gelap" title="Ganti tema">
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-wa-guide" aria-label="Panduan stiker WhatsApp" title="Cara pakai di WhatsApp">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Single-Column Mobile-First Studio -->
+    <main class="studio-wrap">
+      <!-- Sticky Top Dock: Header + Larger Preview + 3 Controls + Joined 3 Tabs -->
+      <section class="mat-card" id="mat-section" aria-label="Kanvas Stiker">
+        <div class="mat-header">
+          <div class="mat-left-tools">
+            <span class="pill-badge" id="badge-kind">Siap Upload</span>
+            <button type="button" class="sound-pill-btn hidden" id="btn-mat-audio-toggle" aria-label="Nyalakan atau bisukan suara" title="Suara ON/OFF">
+              <svg class="icon-sound-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              <svg class="icon-sound-off hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+              <span id="label-mat-sound">Suara</span>
+            </button>
+          </div>
+          <div class="history-tools hidden" id="mat-quick-tools">
+            <button type="button" class="mini-icon-btn" id="btn-undo" disabled title="Urungkan (Ctrl+Z)" aria-label="Undo">↶</button>
+            <button type="button" class="mini-icon-btn" id="btn-redo" disabled title="Ulangi (Ctrl+Y)" aria-label="Redo">↷</button>
+          </div>
+        </div>
+
+        <!-- Sticker Mat Surface -->
+        <div class="sticker-mat" id="sticker-mat">
+          <span class="reg-mark reg-tl" aria-hidden="true"></span>
+          <span class="reg-mark reg-tr" aria-hidden="true"></span>
+          <span class="reg-mark reg-bl" aria-hidden="true"></span>
+          <span class="reg-mark reg-br" aria-hidden="true"></span>
+
+          <!-- Empty State Dropzone -->
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Pilih gambar, GIF, atau video klip">
+            <div class="dropzone-art">
+              <div class="sticker-sample-icon">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              </div>
+              <span class="sticker-mini-tag">TAP / DROP / PASTE</span>
+            </div>
+            <h1 class="dropzone-title">Pilih Gambar, GIF, atau Video</h1>
+            <p class="dropzone-desc">Buat stiker WA bersuara dari PNG, JPG, WebP, GIF animasi, atau klip MP4/MOV/WebM (maks. 25 MB).</p>
+            <div class="dropzone-btns">
+              <button type="button" class="btn btn-primary" id="btn-pick-visual">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Pilih Media
+              </button>
+              <button type="button" class="btn btn-ghost" id="btn-paste-visual" title="Tempel gambar dari clipboard">
+                Tempel (Paste)
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive 512x512 Preview Canvas -->
+          <div class="canvas-stage hidden" id="canvas-stage">
+            <canvas id="preview-canvas" width="512" height="512" aria-label="Pratinjau stiker interaktif"></canvas>
+            <div class="eyedropper-banner hidden" id="eyedropper-banner">
+              <span>Ketuk warna latar yang ingin dihapus</span>
+              <button type="button" class="chip-btn" id="btn-cancel-eyedropper">Selesai</button>
+            </div>
+            <div class="canvas-hint" id="canvas-hint">Geser • Zoom • Tap putar • 2× tap reset</div>
+          </div>
+
+          <input type="file" id="input-visual" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/quicktime,video/webm" class="sr-only" />
+        </div>
+
+        <!-- 3-Option Row Below Preview: Left = Ganti File, Center = Putar, Right = Loop -->
+        <div class="playback-wrap" id="playback-bar">
+          <div class="playback-controls">
+            <div class="pb-slot pb-left">
+              <button type="button" class="btn btn-compact btn-secondary hidden" id="btn-change-visual" title="Ganti gambar, GIF, atau video">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Ganti File</span>
+              </button>
+            </div>
+
+            <div class="pb-slot pb-center">
+              <button type="button" class="play-btn" id="btn-play-main" disabled aria-label="Putar pratinjau">
+                <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <svg class="icon-pause hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+                <span id="label-play-main">Putar</span>
+              </button>
+            </div>
+
+            <div class="pb-slot pb-right">
+              <button type="button" class="toggle-pill active" id="btn-loop-main" aria-pressed="true" title="Putar berulang kali">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                <span>Loop</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="time-row mono">
+              <span id="time-current">0.00s</span>
+              <span id="time-total">0.00s</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Editor Tabs Joined Into Sticky Dock -->
+        <div class="tab-bar tab-bar-docked" role="tablist">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="visual">
+            <span>Crop &amp; Edit</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="audio">
+            <span>Suara &amp; Trim</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="export">
+            <span>Ekspor</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Scrollable Editor Controls Card (Remaining half of screen) -->
+      <section class="editor-card" aria-label="Kontrol Editor">
+        <!-- TAB 1: CROP & EDIT -->
+        <div class="tab-panel active" id="panel-visual" role="tabpanel">
+          <div class="panel-empty-note" id="visual-empty-note">
+            Unggah gambar, GIF animasi, atau video klip di atas untuk mulai memotong klip, mengatur posisi crop, teks, efek blur, dan suaranya.
+          </div>
+
+          <div class="controls-stack hidden" id="visual-controls">
+            <!-- Clip Trimmer INSIDE Crop & Edit Tab, directly ABOVE Crop & Posisi -->
+            <div class="sub-card hidden" id="clip-trimmer-card">
+              <div class="section-head">
+                <span class="group-label">Potong Klip Video / GIF</span>
+                <button type="button" class="reset-btn" id="btn-reset-clip">Reset</button>
+              </div>
+              <div class="waveform-meta mono">
+                <span>Mulai: <strong id="val-clip-start">0.00s</strong></span>
+                <span>Durasi: <strong id="val-clip-dur">0.00s</strong></span>
+                <span>Akhir: <strong id="val-clip-end">0.00s</strong></span>
+              </div>
+              <canvas id="clip-canvas" width="600" height="100" aria-label="Pemotong klip video dan GIF"></canvas>
+              <div class="clip-footer">
+                <label class="slider-field flex-1">
+                  <div class="field-head">
+                    <span>Kecepatan Visual</span>
+                    <span class="mono val" id="val-visual-speed">1.00x</span>
+                  </div>
+                  <input type="range" id="range-visual-speed" min="0.5" max="2.0" step="0.05" value="1.0" />
+                </label>
+                <label class="switch-inline">
+                  <input type="checkbox" id="check-visual-loop" checked />
+                  <span>Auto-Loop</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Crop & Position Card -->
+            <div class="sub-card" id="crop-card">
+              <div class="section-head">
+                <span class="group-label">Crop &amp; Posisi 1:1</span>
+                <button type="button" class="reset-btn" id="btn-reset-crop">Reset</button>
+              </div>
+              <div class="control-grid-2">
+                <label class="slider-field">
+                  <div class="field-head">
+                    <span>Zoom</span>
+                    <span class="mono val" id="val-zoom">100%</span>
+                  </div>
+                  <input type="range" id="range-zoom" min="40" max="350" step="1" value="100" />
+                </label>
+
+                <label class="slider-field">
+                  <div class="field-head">
+                    <span>Putar</span>
+                    <span class="mono val" id="val-rotate">0°</span>
+                  </div>
+                  <input type="range" id="range-rotate" min="-180" max="180" step="1" value="0" />
+                </label>
+              </div>
+
+              <div class="btn-row-compact">
+                <button type="button" class="btn btn-sm btn-ghost" id="btn-fit-cover">Mode: Penuh</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="btn-rotate-90">Putar 90°</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="btn-flip-x">Balik ↔</button>
+              </div>
+            </div>
+
+            <!-- Accordion (Closed by default): Teks & Efek Blur -->
+            <details class="accordion-card" id="acc-text-blur">
+              <summary class="accordion-summary">
+                <span>Teks &amp; Efek Blur (Gambar / Teks)</span>
+                <svg class="acc-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="accordion-body">
+                <div class="section-head">
+                  <span class="group-label">Teks &amp; Blur</span>
+                  <button type="button" class="reset-btn" id="btn-reset-text-blur">Reset</button>
+                </div>
+
+                <label class="slider-field">
+                  <div class="field-head">
+                    <span>Blur Gambar / Video</span>
+                    <span class="mono val" id="val-visual-blur">0 px</span>
+                  </div>
+                  <input type="range" id="range-visual-blur" min="0" max="16" step="1" value="0" />
+                </label>
+
+                <div class="control-group">
+                  <div class="field-inline-label">Teks Stiker</div>
+                  <input type="text" id="input-caption" maxlength="42" placeholder="Ketik teks meme atau keterangan..." class="text-input" />
+                </div>
+
+                <div class="control-grid-2">
+                  <label class="slider-field">
+                    <div class="field-head">
+                      <span>Ukuran Teks</span>
+                      <span class="mono val" id="val-caption-size">38 px</span>
+                    </div>
+                    <input type="range" id="range-caption-size" min="20" max="64" step="1" value="38" />
+                  </label>
+
+                  <label class="slider-field">
+                    <div class="field-head">
+                      <span>Blur Teks</span>
+                      <span class="mono val" id="val-caption-blur">0 px</span>
+                    </div>
+                    <input type="range" id="range-caption-blur" min="0" max="10" step="1" value="0" />
+                  </label>
+                </div>
+
+                <div class="control-grid-2">
+                  <select id="select-caption-pos" class="mini-select" aria-label="Posisi teks">
+                    <option value="bottom">Posisi: Bawah</option>
+                    <option value="top">Posisi: Atas</option>
+                    <option value="center">Posisi: Tengah</option>
+                  </select>
+                  <select id="select-caption-style" class="mini-select" aria-label="Gaya teks">
+                    <option value="meme">Gaya: Outline Meme</option>
+                    <option value="pill">Gaya: Label Stiker</option>
+                    <option value="clean">Gaya: Tebal Bayangan</option>
+                  </select>
+                </div>
+
+                <div class="control-row-wrap">
+                  <span class="field-inline-label">Warna Teks:</span>
+                  <div class="swatch-row" id="caption-color-swatches">
+                    <button type="button" class="swatch active" data-tcolor="#FFFFFF" style="background:#FFFFFF" aria-label="Putih"></button>
+                    <button type="button" class="swatch" data-tcolor="#FACC15" style="background:#FACC15" aria-label="Kuning"></button>
+                    <button type="button" class="swatch" data-tcolor="#18181B" style="background:#18181B" aria-label="Hitam"></button>
+                    <button type="button" class="swatch" data-tcolor="#22C55E" style="background:#22C55E" aria-label="Hijau"></button>
+                    <button type="button" class="swatch" data-tcolor="#EF4444" style="background:#EF4444" aria-label="Merah"></button>
+                    <input type="color" id="input-caption-color" value="#FFFFFF" class="color-picker-mini" aria-label="Warna teks kustom" />
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <!-- Accordion (Closed by default): Bentuk & Garis Tepi -->
+            <details class="accordion-card" id="acc-style">
+              <summary class="accordion-summary">
+                <span>Bentuk &amp; Garis Tepi Stiker</span>
+                <svg class="acc-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="accordion-body">
+                <div class="section-head">
+                  <span class="group-label">Bentuk &amp; Tepian</span>
+                  <button type="button" class="reset-btn" id="btn-reset-style">Reset</button>
+                </div>
+
+                <div class="segmented-row" id="shape-buttons">
+                  <button type="button" class="seg-btn active" data-shape="squircle">Squircle</button>
+                  <button type="button" class="seg-btn" data-shape="rounded">Rounded</button>
+                  <button type="button" class="seg-btn" data-shape="circle">Bulat</button>
+                  <button type="button" class="seg-btn" data-shape="square">Kotak</button>
+                </div>
+
+                <div class="control-grid-2">
+                  <label class="slider-field">
+                    <div class="field-head">
+                      <span>Garis Tepi</span>
+                      <span class="mono val" id="val-outline">8 px</span>
+                    </div>
+                    <input type="range" id="range-outline" min="0" max="24" step="1" value="8" />
+                  </label>
+
+                  <label class="slider-field">
+                    <div class="field-head">
+                      <span>Padding</span>
+                      <span class="mono val" id="val-padding">16 px</span>
+                    </div>
+                    <input type="range" id="range-padding" min="0" max="64" step="2" value="16" />
+                  </label>
+                </div>
+
+                <div class="control-row-wrap">
+                  <span class="field-inline-label">Warna:</span>
+                  <div class="swatch-row" id="outline-swatches">
+                    <button type="button" class="swatch active" data-color="#FFFFFF" style="background:#FFFFFF" aria-label="Putih"></button>
+                    <button type="button" class="swatch" data-color="#FACC15" style="background:#FACC15" aria-label="Kuning"></button>
+                    <button type="button" class="swatch" data-color="#18181B" style="background:#18181B" aria-label="Hitam"></button>
+                    <button type="button" class="swatch" data-color="#22C55E" style="background:#22C55E" aria-label="Hijau"></button>
+                    <input type="color" id="input-outline-color" value="#FFFFFF" class="color-picker-mini" aria-label="Pilih warna tepi kustom" />
+                  </div>
+
+                  <label class="switch-inline">
+                    <input type="checkbox" id="check-shadow" checked />
+                    <span>Bayangan</span>
+                  </label>
+                </div>
+              </div>
+            </details>
+
+            <!-- Accordion (Closed by default, static image only): Hapus Latar Polos -->
+            <details class="accordion-card hidden" id="bg-remove-box">
+              <summary class="accordion-summary">
+                <span>Hapus Latar Polos (Background)</span>
+                <svg class="acc-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="accordion-body">
+                <div class="section-head">
+                  <span class="group-label">Penghapus Latar</span>
+                  <button type="button" class="reset-btn" id="btn-reset-bg">Reset</button>
+                </div>
+                <div class="btn-row-compact">
+                  <button type="button" class="btn btn-sm btn-secondary" id="btn-bg-auto">Auto Hapus Pinggir</button>
+                  <button type="button" class="btn btn-sm btn-ghost" id="btn-bg-eyedropper">Ketuk Warna Latar</button>
+                  <button type="button" class="chip-btn hidden" id="btn-bg-undo">Urungkan</button>
+                </div>
+                <label class="slider-field">
+                  <div class="field-head">
+                    <span>Toleransi Warna</span>
+                    <span class="mono val" id="val-bg-tol">34</span>
+                  </div>
+                  <input type="range" id="range-bg-tol" min="5" max="95" step="1" value="34" />
+                </label>
+              </div>
+            </details>
+
+            <!-- Accordion (Closed by default): Setelan Lainnya -->
+            <details class="accordion-card" id="acc-more">
+              <summary class="accordion-summary">
+                <span>Setelan Lainnya (Filter &amp; Latar MP4)</span>
+                <svg class="acc-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="accordion-body">
+                <div class="section-head">
+                  <span class="group-label">Filter &amp; Latar MP4</span>
+                  <button type="button" class="reset-btn" id="btn-reset-more">Reset</button>
+                </div>
+
+                <div class="control-group">
+                  <div class="field-inline-label">Filter Meme &amp; Jadul</div>
+                  <div class="chip-wrap" id="filter-buttons">
+                    <button type="button" class="chip-btn active" data-filter="none">Normal</button>
+                    <button type="button" class="chip-btn" data-filter="3gp">3GP Jadul</button>
+                    <button type="button" class="chip-btn" data-filter="buriq">Buriq 144p</button>
+                    <button type="button" class="chip-btn" data-filter="bloom_dark">Bloom Gelap</button>
+                    <button type="button" class="chip-btn" data-filter="deepfried">Deep Fried</button>
+                    <button type="button" class="chip-btn" data-filter="hp2009">HP 2009</button>
+                    <button type="button" class="chip-btn" data-filter="horror">Horror B&amp;W</button>
+                  </div>
+                </div>
+
+                <label class="slider-field">
+                  <div class="field-head">
+                    <span>Intensitas Filter</span>
+                    <span class="mono val" id="val-filter-intensity">100%</span>
+                  </div>
+                  <input type="range" id="range-filter-intensity" min="0" max="100" step="2" value="100" />
+                </label>
+
+                <div class="control-grid-2">
+                  <label class="slider-field">
+                    <div class="field-head">
+                      <span>Cerah / Gelap</span>
+                      <span class="mono val" id="val-brightness">100%</span>
+                    </div>
+                    <input type="range" id="range-brightness" min="40" max="180" step="2" value="100" />
+                  </label>
+
+                  <label class="slider-field">
+                    <div class="field-head">
+                      <span>Saturasi Warna</span>
+                      <span class="mono val" id="val-saturation">100%</span>
+                    </div>
+                    <input type="range" id="range-saturation" min="0" max="250" step="5" value="100" />
+                  </label>
+                </div>
+
+                <div class="control-row-wrap">
+                  <span class="field-inline-label">Latar MP4:</span>
+                  <div class="swatch-row" id="bgfill-swatches">
+                    <button type="button" class="swatch active" data-bg="#FFFFFF" style="background:#FFFFFF" aria-label="Latar Putih"></button>
+                    <button type="button" class="swatch" data-bg="#18181B" style="background:#18181B" aria-label="Latar Hitam"></button>
+                    <button type="button" class="swatch" data-bg="#FAF8F4" style="background:#FAF8F4" aria-label="Latar Krem"></button>
+                    <input type="color" id="input-bgfill-color" value="#FFFFFF" class="color-picker-mini" aria-label="Warna latar MP4 kustom" />
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- TAB 2: AUDIO & TRIM -->
+        <div class="tab-panel" id="panel-audio" role="tabpanel">
+          <!-- Clean 2-column Audio Source Actions -->
+          <div class="audio-source-grid">
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-pick-audio">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              Upload Audio
+            </button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-record-mic">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              <span id="label-rec">Rekam Mic</span>
+            </button>
+            <input type="file" id="input-audio" accept="audio/*,video/mp4,video/webm,video/quicktime" class="sr-only" />
+          </div>
+
+          <!-- Recording Indicator -->
+          <div class="rec-banner hidden" id="rec-banner">
+            <span class="rec-dot"></span>
+            <span>Merekam suara... <strong class="mono" id="rec-timer">0.0s</strong> / 10.0s</span>
+            <button type="button" class="chip-btn chip-danger" id="btn-stop-rec">Stop</button>
+          </div>
+
+          <!-- Video Original Audio Options -->
+          <div class="video-audio-box hidden" id="video-audio-box">
+            <div class="group-label">Sumber Suara Video</div>
+            <div class="segmented-row" id="video-audio-mode">
+              <button type="button" class="seg-btn active" data-vmode="original">Suara Asli</button>
+              <button type="button" class="seg-btn" data-vmode="replace">Ganti Audio</button>
+              <button type="button" class="seg-btn" data-vmode="mix">Gabung</button>
+              <button type="button" class="seg-btn" data-vmode="mute">Bisukan</button>
+            </div>
+          </div>
+
+          <!-- Max Duration Toggle 5s | 10s -->
+          <div class="control-row-wrap space-between">
+            <span class="group-label">Batas Durasi StikSound</span>
+            <div class="segmented-mini" id="max-dur-toggle">
+              <button type="button" class="seg-btn" data-max="5">5 detik</button>
+              <button type="button" class="seg-btn active" data-max="10">10 detik</button>
+            </div>
+          </div>
+
+          <!-- Interactive Waveform Trimmer -->
+          <div class="waveform-wrap" id="waveform-wrap">
+            <div class="waveform-empty" id="waveform-empty">
+              Belum ada suara. Upload MP3/WAV/OGG/M4A, ekstrak dari video, atau rekam langsung dari mic.
+            </div>
+            <div class="waveform-stage hidden" id="waveform-stage">
+              <div class="section-head">
+                <span class="group-label">Potong Suara</span>
+                <button type="button" class="reset-btn" id="btn-reset-audio-trim">Reset</button>
+              </div>
+              <div class="waveform-meta mono">
+                <span>Mulai: <strong id="wf-start-val">0.00s</strong></span>
+                <span>Durasi: <strong id="wf-dur-val">0.00s</strong></span>
+                <span>Akhir: <strong id="wf-end-val">0.00s</strong></span>
+              </div>
+              <canvas id="waveform-canvas" width="600" height="128" aria-label="Pemotong gelombang suara"></canvas>
+              <div class="waveform-foot">
+                <span class="audio-name" id="audio-filename">audio.mp3</span>
+                <button type="button" class="chip-btn chip-danger" id="btn-clear-audio">Hapus Suara</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion (Closed by default): Efek & Penyesuaian Suara -->
+          <details class="accordion-card" id="acc-audio-fx">
+            <summary class="accordion-summary">
+              <span>Efek &amp; Penyesuaian Suara (Volume, Pitch, Fade)</span>
+              <svg class="acc-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="accordion-body">
+              <div class="section-head">
+                <span class="group-label">Pengaturan Suara</span>
+                <button type="button" class="reset-btn" id="btn-reset-audio">Reset</button>
+              </div>
+
+              <div class="control-grid-2">
+                <label class="slider-field">
+                  <div class="field-head">
+                    <span>Volume &amp; Boost</span>
+                    <span class="mono val" id="val-volume">100%</span>
+                  </div>
+                  <input type="range" id="range-volume" min="0" max="200" step="2" value="100" />
+                </label>
+
+                <label class="slider-field">
+                  <div class="field-head">
+                    <span>Speed / Pitch</span>
+                    <span class="mono val" id="val-audio-speed">1.00x</span>
+                  </div>
+                  <input type="range" id="range-audio-speed" min="0.75" max="1.5" step="0.05" value="1.0" />
+                </label>
+              </div>
+
+              <div class="control-grid-2">
+                <label class="slider-field">
+                  <div class="field-head">
+                    <span>Fade In</span>
+                    <span class="mono val" id="val-fade-in">0.05s</span>
+                  </div>
+                  <input type="range" id="range-fade-in" min="0" max="1.5" step="0.05" value="0.05" />
+                </label>
+
+                <label class="slider-field">
+                  <div class="field-head">
+                    <span>Fade Out</span>
+                    <span class="mono val" id="val-fade-out">0.08s</span>
+                  </div>
+                  <input type="range" id="range-fade-out" min="0" max="1.5" step="0.05" value="0.08" />
+                </label>
+              </div>
+
+              <label class="slider-field">
+                <div class="field-head">
+                  <span>Geser Sinkronisasi (Audio Offset)</span>
+                  <span class="mono val" id="val-audio-offset">0.00s</span>
+                </div>
+                <input type="range" id="range-audio-offset" min="-2.0" max="2.0" step="0.05" value="0" />
+              </label>
+
+              <label class="slider-field hidden" id="mix-balance-field">
+                <div class="field-head">
+                  <span>Balance: Suara Video vs Suara Tambahan</span>
+                  <span class="mono val" id="val-mix-balance">50%</span>
+                </div>
+                <input type="range" id="range-mix-balance" min="0" max="100" step="5" value="50" />
+              </label>
+
+              <div class="btn-row-compact">
+                <button type="button" class="btn btn-sm btn-ghost" id="btn-mute-audio">Bisukan Cepat</button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- TAB 3: EXPORT & OPTIONAL PUBLISH -->
+        <div class="tab-panel" id="panel-export" role="tabpanel">
+          <div class="export-summary">
+            <div class="summary-row">
+              <span>Privasi</span>
+              <strong class="badge-private">100% Lokal di Browser</strong>
+            </div>
+            <div class="summary-row">
+              <span>Durasi Output</span>
+              <strong class="mono" id="export-duration-val">0.00s</strong>
+            </div>
+            <div class="summary-row">
+              <span>Format Ekspor WA</span>
+              <strong class="mono" id="export-codec-info">MP4 (H.264/AAC)</strong>
+            </div>
+          </div>
+
+          <div class="wa-tip-banner">
+            <strong>GIF / Gambar + Suara untuk WA:</strong> diekspor menjadi <strong>MP4 512×512</strong> agar langsung bisa jadi stiker bergerak bersuara lewat <em>Stiker → Buat (+)</em> di WhatsApp.
+          </div>
+
+          <!-- Public Gallery Toggle (Default ON) -->
+          <div class="publish-box">
+            <label class="switch-row">
+              <div>
+                <div class="switch-title">Tampilkan di Galeri Terbaru Publik</div>
+                <div class="switch-sub">Agar hasil stikermu bisa dilihat dan diunduh pengguna lain.</div>
+              </div>
+              <input type="checkbox" id="check-publish" class="toggle-switch" checked />
+            </label>
+
+            <div class="publish-creator" id="publish-creator-wrap">
+              <label for="input-creator" class="group-label">Nama Pembuat (Maks. 24 huruf)</label>
+              <input type="text" id="input-creator" maxlength="24" placeholder="Anonim" class="text-input" />
+            </div>
+          </div>
+
+          <!-- Export Progress -->
+          <div class="export-progress hidden" id="export-progress">
+            <div class="field-head">
+              <span id="export-progress-label">Merender stiker...</span>
+              <span class="mono val" id="export-progress-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="export-progress-fill"></div>
+            </div>
+          </div>
+
+          <!-- Export Action Buttons -->
+          <div class="export-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="btn-export-video" disabled>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Unduh Stiker Bergerak + Suara (MP4)
+            </button>
+
+            <button type="button" class="btn btn-secondary btn-lg" id="btn-export-webp" disabled>
+              Unduh Stiker Statis WebP (≤ 100 KB)
+            </button>
+          </div>
+
+          <!-- Post-Export Actions -->
+          <div class="export-result hidden" id="export-result">
+            <div class="result-meta">
+              <span id="result-file-info" class="mono">Siap ✓</span>
+            </div>
+            <div class="result-btns">
+              <button type="button" class="btn btn-sm btn-secondary hidden" id="btn-publish-recent">Bagikan ke Terbaru</button>
+              <button type="button" class="btn btn-sm btn-ghost hidden" id="btn-share-result">Bagikan</button>
+              <a id="link-redownload" class="btn btn-sm btn-primary" download>Simpan Lagi</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Public 3-Grid Interactive Gallery (Max 50 Items) -->
+    <section class="gallery-section" id="gallery-section" aria-label="Galeri Publik 50 Stiker Terbaru">
+      <div class="gallery-head">
+        <div>
+          <h2 class="gallery-title">Baru Saja Dibuat</h2>
+          <p class="gallery-sub">Ketuk stiker atau ikon suara untuk putar langsung, ikon unduh untuk simpan.</p>
+        </div>
+        <button type="button" class="chip-btn" id="btn-refresh-gallery">Muat Ulang</button>
+      </div>
+
+      <div class="gallery-alert" role="note">
+        ⚠️ Bantu hapus jika menemukan stiker jomok atau tidak pantas. ☠️💨 Sebarkan doksli kalian, Salam Pemburu Meme!! 🗿🤙
+      </div>
+
+      <div class="gallery-grid" id="gallery-grid"></div>
+      <div class="gallery-empty hidden" id="gallery-empty">
+        Belum ada stiker publik. Ekspor stiker pertama Anda untuk tampil di sini!
+      </div>
+    </section>
+
+    <!-- Sticky Thumb-Zone Mini Player -->
+    <div class="mini-player hidden" id="mini-player" aria-label="Pemutar cepat">
+      <button type="button" class="mini-play-btn" id="btn-play-mini" aria-label="Putar atau jeda">
+        <svg class="icon-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <svg class="icon-pause hidden" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      </button>
+      <div class="mini-info">
+        <span class="mini-title">Pratinjau Stiker</span>
+        <span class="mini-time mono" id="mini-time">0.00s / 0.00s</span>
+      </div>
+      <button type="button" class="toggle-pill active" id="btn-loop-mini" aria-pressed="true">Loop</button>
+    </div>
+
+    <!-- Donate / Gift Developer Modal (Step 1 Intro -> Step 2 QRIS) -->
+    <div class="modal-backdrop hidden" id="modal-donate" role="dialog" aria-modal="true" aria-labelledby="donate-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="donate-title" class="modal-title">Dukung Developer ☕</h3>
+          <button type="button" class="icon-btn" id="btn-close-donate" aria-label="Tutup">✕</button>
+        </div>
+
+        <div id="donate-intro" class="donate-step">
+          <p class="donate-copy">
+            Bantu developer traktir kopi agar <strong>StikSound Lite</strong> makin berkembang, server tetap kencang, dan web ini tetap <strong>premium tanpa iklan</strong>!
+          </p>
+          <button type="button" class="btn btn-primary btn-lg" id="btn-open-qris">
+            Kirim Gift via QRIS
+          </button>
+        </div>
+
+        <div id="donate-qris" class="donate-step hidden">
+          <div class="qris-frame">
+            <div class="qris-merchant">heyalkstore</div>
+            <img src="/qris.png" alt="QRIS heyalkstore" class="qris-img" />
+          </div>
+          <p class="donate-sub">Scan QRIS <strong>heyalkstore</strong> di atas pakai GoPay, OVO, DANA, ShopeePay, atau m-banking favoritmu. Terima kasih banyak!</p>
+          <div class="result-btns">
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-qris-back">Kembali</button>
+            <a href="/qris.png" download="qris-heyalkstore.png" class="btn btn-sm btn-primary">Simpan QRIS</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Community Delete Confirmation Modal -->
+    <div class="modal-backdrop hidden" id="modal-confirm-delete" role="dialog" aria-modal="true" aria-labelledby="del-modal-title">
+      <div class="modal-card modal-compact">
+        <div class="modal-head">
+          <h3 id="del-modal-title" class="modal-title">Hapus Stiker Ini?</h3>
+          <button type="button" class="icon-btn" id="btn-close-delete" aria-label="Tutup">✕</button>
+        </div>
+        <p class="donate-copy">
+          Bantu jaga galeri tetap nyaman: stiker yang jomok atau tidak pantas akan langsung dihapus dari daftar publik.
+        </p>
+        <div class="result-btns">
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-cancel-delete">Batal</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-confirm-delete">Ya, Hapus</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact WhatsApp Compatibility Modal -->
+    <div class="modal-backdrop hidden" id="modal-wa-guide" role="dialog" aria-modal="true" aria-labelledby="wa-guide-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="wa-guide-title" class="modal-title">Cara Pasang Stiker Bersuara di WA</h3>
+          <button type="button" class="icon-btn" id="btn-close-wa" aria-label="Tutup panduan">✕</button>
+        </div>
+        <ol class="guide-list">
+          <li><strong>GIF / Gambar / Video + Suara</strong> akan diekspor menjadi <strong>MP4 512×512</strong> agar suara ikut terbawa dan berputar otomatis di WhatsApp.</li>
+          <li>Buka <strong>WhatsApp</strong> → tab <strong>Stiker</strong> → tekan tombol <strong>Buat (+)</strong> → pilih file video MP4 dari Galeri HP.</li>
+          <li>Untuk stiker gambar statis tanpa suara, gunakan tombol <strong>Unduh Stiker Statis WebP (≤ 100 KB)</strong>.</li>
+          <li>Semua proses crop, hapus latar, edit suara, dan encoding berjalan <strong>100% di browsermu</strong> — file pribadi tidak dikirim ke server.</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
