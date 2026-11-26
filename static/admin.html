@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#141413" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>StikSound Lite — Admin &amp; VPS Monitor</title>
+  <title>StikSound Lite — Admin, Analytics &amp; VPS Monitor</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,44 +13,73 @@
   <style>
     :root {
       --bg: #141413;
+      --bg-dot: #262623;
       --surface: #1E1E1C;
       --surface-alt: #272724;
+      --surface-hover: #2F2F2B;
       --border: #2E2E2B;
       --border-strong: #3F3F3A;
       --ink: #F4F4F0;
       --ink-muted: #B8B8B2;
       --ink-soft: #8A8A84;
       --accent: #22C55E;
-      --accent-soft: rgba(34, 197, 94, 0.16);
+      --accent-bright: #4ADE80;
+      --accent-soft: rgba(34, 197, 94, 0.15);
       --accent-ink: #052E16;
       --yellow: #FACC15;
+      --yellow-soft: rgba(250, 204, 21, 0.14);
       --yellow-ink: #1C1917;
-      --danger: #EF4444;
-      --danger-soft: rgba(239, 68, 68, 0.16);
+      --blue: #38BDF8;
+      --blue-soft: rgba(56, 189, 248, 0.15);
+      --danger: #F87171;
+      --danger-soft: rgba(248, 113, 113, 0.15);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --radius-lg: 18px;
+      --radius-md: 13px;
+      --radius-sm: 10px;
     }
+
     *, *::before, *::after { box-sizing: border-box; }
+
     body {
       margin: 0;
       min-height: 100dvh;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--bg-dot) 1.2px, transparent 1.2px);
+      background-size: 18px 18px;
       color: var(--ink);
       line-height: 1.45;
-      padding-bottom: 48px;
+      padding-bottom: 56px;
       -webkit-tap-highlight-color: transparent;
     }
+
     .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
     .hidden { display: none !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    /* Top Bar */
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 30;
+      z-index: 40;
       background: rgba(20, 20, 19, 0.92);
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
     }
+
     .topbar-inner {
-      max-width: 680px;
+      max-width: 780px;
       margin: 0 auto;
       padding: 10px 14px;
       display: flex;
@@ -58,134 +87,258 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
-    .brand-title { font-weight: 800; font-size: 1rem; display: flex; align-items: center; gap: 6px; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: -0.02em;
+    }
+
     .badge-admin {
-      font-size: 0.65rem;
+      font-size: 0.63rem;
       font-weight: 800;
       padding: 2px 7px;
       border-radius: 6px;
       background: var(--yellow);
       color: var(--yellow-ink);
+      letter-spacing: 0.04em;
     }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
     .live-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 4px 10px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 5px 10px;
       border-radius: 999px;
       background: var(--accent-soft);
-      color: var(--accent);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: var(--accent-bright);
     }
+
     .live-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: var(--accent);
+      background: var(--accent-bright);
       animation: pulse 1s infinite alternate;
     }
-    @keyframes pulse { from { opacity: 1; } to { opacity: 0.3; } }
+
+    @keyframes pulse { from { opacity: 1; transform: scale(1); } to { opacity: 0.35; transform: scale(0.85); } }
+
     .wrap {
-      max-width: 680px;
+      max-width: 780px;
       margin: 14px auto 0;
       padding: 0 12px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
+
+    /* Cards */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 14px;
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      box-shadow: var(--shadow-sm);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 13px;
     }
+
+    .sub-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
     .card-head {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
     }
-    .card-title { margin: 0; font-size: 0.96rem; font-weight: 800; }
-    .sub-text { margin: 0; font-size: 0.78rem; color: var(--ink-muted); }
+
+    .head-with-icon {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .head-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      color: var(--accent-bright);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .head-icon.yellow { color: var(--yellow); background: var(--yellow-soft); border-color: rgba(250, 204, 21, 0.3); }
+    .head-icon.blue { color: var(--blue); background: var(--blue-soft); border-color: rgba(56, 189, 248, 0.3); }
+
+    .card-title { margin: 0; font-size: 0.96rem; font-weight: 800; letter-spacing: -0.01em; }
+    .sub-text { margin: 2px 0 0; font-size: 0.76rem; color: var(--ink-muted); }
+
+    /* Buttons & Inputs */
     .btn {
-      min-height: 42px;
+      min-height: 40px;
       padding: 0 14px;
       border-radius: 11px;
       border: 1px solid transparent;
       font-family: inherit;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 7px;
       text-decoration: none;
+      transition: transform 100ms ease, filter 120ms ease, border-color 120ms;
+      user-select: none;
     }
-    .btn-sm { min-height: 34px; padding: 0 10px; font-size: 0.75rem; border-radius: 9px; }
-    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sm { min-height: 34px; padding: 0 11px; font-size: 0.75rem; border-radius: 9px; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); font-weight: 800; }
     .btn-secondary { background: var(--surface-alt); border-color: var(--border-strong); color: var(--ink); }
-    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(239, 68, 68, 0.3); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(248, 113, 113, 0.3); }
+
     .input, .textarea {
       width: 100%;
-      min-height: 44px;
+      min-height: 42px;
       border-radius: 11px;
       border: 1px solid var(--border-strong);
-      background: var(--surface-alt);
+      background: var(--bg);
       color: var(--ink);
       padding: 8px 12px;
       font-family: inherit;
-      font-size: 16px;
+      font-size: 0.9rem;
+      transition: border-color 140ms;
     }
-    .textarea { min-height: 72px; resize: vertical; }
+
+    .input:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .textarea { min-height: 70px; resize: vertical; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* 4-Tab Navigation Bar with Icons */
     .tab-nav {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 6px;
       background: var(--surface);
-      padding: 5px;
-      border-radius: 14px;
+      padding: 6px;
+      border-radius: 15px;
       border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
     }
+
+    @media (min-width: 560px) {
+      .tab-nav { grid-template-columns: repeat(4, 1fr); }
+    }
+
     .tab-btn {
-      min-height: 40px;
-      border: none;
+      min-height: 42px;
+      border: 1px solid transparent;
       border-radius: 10px;
       background: transparent;
       color: var(--ink-muted);
       font-family: inherit;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 130ms ease;
     }
-    .tab-btn.active { background: var(--surface-alt); color: var(--ink); border: 1px solid var(--border-strong); }
+
+    .tab-btn.active {
+      background: var(--surface-alt);
+      color: var(--ink);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-btn.active svg { color: var(--accent-bright); }
+
+    /* Stat Grids */
     .stat-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
     }
-    @media (min-width: 520px) {
+
+    @media (min-width: 540px) {
       .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
+
     .stat-box {
       background: var(--surface-alt);
       border: 1px solid var(--border);
       border-radius: 13px;
-      padding: 10px;
+      padding: 11px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 5px;
     }
-    .stat-label { font-size: 0.7rem; color: var(--ink-muted); font-weight: 600; }
-    .stat-val { font-size: 1.15rem; font-weight: 800; color: var(--ink); }
-    .stat-val.green { color: var(--accent); }
+
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      color: var(--ink-muted);
+    }
+
+    .stat-label { font-size: 0.7rem; font-weight: 600; color: var(--ink-muted); }
+    .stat-val { font-size: 1.18rem; font-weight: 800; color: var(--ink); }
+    .stat-val.green { color: var(--accent-bright); }
     .stat-val.yellow { color: var(--yellow); }
+    .stat-val.blue { color: var(--blue); }
+    .stat-sub { font-size: 0.66rem; color: var(--ink-soft); }
+
+    /* Progress / Meter Bars */
     .meter-bar {
       width: 100%;
       height: 8px;
@@ -194,41 +347,235 @@
       overflow: hidden;
       border: 1px solid var(--border);
     }
-    .meter-fill { height: 100%; background: var(--accent); width: 0%; transition: width 250ms ease; }
+
+    .meter-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-bright));
+      width: 0%;
+      transition: width 280ms ease;
+    }
+
+    .meter-fill.yellow { background: var(--yellow); }
+    .meter-fill.blue { background: var(--blue); }
+
+    /* Funnel / Conversion Bars */
+    .funnel-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+
+    @media (min-width: 560px) {
+      .funnel-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .funnel-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .funnel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    /* Live Event Feed */
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pill-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-bright);
+    }
+
     .event-list {
-      max-height: 290px;
+      max-height: 310px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
+
     .event-row {
-      padding: 8px 10px;
-      border-radius: 10px;
+      padding: 9px 11px;
+      border-radius: 11px;
       background: var(--surface-alt);
       border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       font-size: 0.78rem;
     }
-    .event-meta { font-size: 0.68rem; color: var(--ink-soft); }
+
+    .event-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .ev-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.75rem;
+    }
+
+    .event-meta { font-size: 0.68rem; color: var(--ink-soft); white-space: nowrap; }
+
+    /* Custom Banner Dropzone & Instant Preview Card */
+    .ad-upload-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 580px) {
+      .ad-upload-layout { grid-template-columns: 1.15fr 1fr; }
+    }
+
+    .upload-dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 14px;
+      background: var(--bg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 140ms, background-color 140ms;
+      min-height: 180px;
+    }
+
+    .upload-dropzone:hover, .upload-dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(34, 197, 94, 0.05);
+    }
+
+    .upload-icon-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      color: var(--accent-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ad-preview-stage {
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      background: var(--bg);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 180px;
+    }
+
+    .ad-preview-frame {
+      position: relative;
+      width: 100%;
+      height: 140px;
+      border-radius: 10px;
+      background-color: #1A1A18;
+      background-image:
+        linear-gradient(45deg, #242422 25%, transparent 25%),
+        linear-gradient(-45deg, #242422 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #242422 75%),
+        linear-gradient(-45deg, transparent 75%, #242422 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .ad-preview-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .ad-preview-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      color: var(--ink-soft);
+      font-size: 0.74rem;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .ad-preview-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+
+    /* Switches & Forms */
     .switch-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 10px 12px;
+      padding: 11px 13px;
       border-radius: 12px;
       background: var(--surface-alt);
       border: 1px solid var(--border);
+      cursor: pointer;
     }
+
     .toggle-switch {
       appearance: none;
       -webkit-appearance: none;
-      width: 50px;
-      height: 28px;
+      width: 48px;
+      height: 26px;
       border-radius: 999px;
       border: 1.5px solid var(--border-strong);
       background: var(--bg);
@@ -236,57 +583,163 @@
       cursor: pointer;
       flex-shrink: 0;
     }
+
     .toggle-switch::after {
       content: '';
       position: absolute;
-      top: 2.5px;
+      top: 2px;
       left: 3px;
-      width: 20px;
-      height: 20px;
+      width: 19px;
+      height: 19px;
       border-radius: 50%;
       background: var(--ink-soft);
       transition: transform 150ms ease, background-color 140ms;
     }
+
     .toggle-switch:checked { background: var(--accent); border-color: var(--accent); }
-    .toggle-switch:checked::after { background: #FFFFFF; transform: translateX(21px); }
+    .toggle-switch:checked::after { background: #FFFFFF; transform: translateX(20px); }
+
     .field-group { display: flex; flex-direction: column; gap: 6px; }
-    .field-label { font-size: 0.78rem; font-weight: 700; color: var(--ink-muted); display: flex; justify-content: space-between; }
-    .gallery-admin-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    .field-label {
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
     }
-    @media (min-width: 540px) {
-      .gallery-admin-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
     }
+
+    @media (min-width: 540px) {
+      .form-grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* Admin Gallery Moderation Grid */
+    .gallery-admin-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    @media (min-width: 540px) {
+      .gallery-admin-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
     .g-item {
       background: var(--surface-alt);
       border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 6px;
+      border-radius: 12px;
+      padding: 7px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      font-size: 0.7rem;
+      gap: 6px;
+      font-size: 0.72rem;
     }
-    .g-item img { width: 100%; aspect-ratio: 1/1; object-fit: contain; border-radius: 8px; background: #242422; }
-    .ad-preview-img {
-      max-height: 160px;
-      border-radius: 12px;
-      object-fit: contain;
+
+    .g-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 9px;
+      overflow: hidden;
+      background: #141413;
       border: 1px solid var(--border);
-      background: var(--bg);
     }
+
+    .g-thumb-wrap img, .g-thumb-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .g-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    /* Report Table & Hourly Bars */
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    .report-table th, .report-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .report-table th {
+      color: var(--ink-soft);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .hourly-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 110px;
+      padding: 12px 10px 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .h-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .h-bar-wrap {
+      width: 100%;
+      height: 72px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .h-bar {
+      width: 100%;
+      max-width: 24px;
+      border-radius: 5px 5px 2px 2px;
+      background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+      min-height: 4px;
+      transition: height 220ms ease;
+    }
+
+    .h-label {
+      font-size: 0.62rem;
+      color: var(--ink-soft);
+      white-space: nowrap;
+    }
+
+    /* Modal & Toast */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 60;
-      background: rgba(0, 0, 0, 0.72);
+      z-index: 70;
+      background: rgba(0, 0, 0, 0.76);
+      backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
     }
+
     .modal-card {
       width: 100%;
       max-width: 390px;
@@ -294,10 +747,12 @@
       border: 1px solid var(--border-strong);
       border-radius: 20px;
       padding: 16px;
+      box-shadow: var(--shadow-md);
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
+
     .timer-track {
       width: 100%;
       height: 8px;
@@ -305,96 +760,158 @@
       background: var(--surface-alt);
       overflow: hidden;
     }
+
     .timer-fill {
       height: 100%;
       width: 100%;
       background: var(--yellow);
-      transition: width 100ms linear;
+      transition: width 90ms linear;
     }
+
     .toast {
       position: fixed;
       top: 14px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 90;
+      z-index: 95;
       background: var(--accent);
       color: var(--accent-ink);
       padding: 10px 16px;
       border-radius: 12px;
-      font-size: 0.84rem;
-      font-weight: 700;
+      font-size: 0.82rem;
+      font-weight: 800;
+      box-shadow: var(--shadow-md);
+    }
+
+    .toast.error {
+      background: var(--danger);
+      color: #18181B;
     }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
-        <img src="/icon.svg" alt="" width="28" height="28" style="border-radius:8px" />
+      <a href="/admin" class="brand">
+        <img src="/icon.svg" alt="" width="30" height="30" style="border-radius:9px" />
         <div class="brand-title">
           <span>StikSound</span>
-          <span class="badge-admin">ADMIN</span>
+          <span class="badge-admin">ADMIN PANEL</span>
         </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <span class="live-pill hidden" id="live-badge"><span class="live-dot"></span>LIVE</span>
-        <a href="/" class="btn btn-sm btn-secondary">Buka Web</a>
-        <button type="button" class="btn btn-sm btn-danger hidden" id="btn-logout">Keluar</button>
+      </a>
+      <div class="top-actions">
+        <span class="live-pill hidden" id="live-badge"><span class="live-dot"></span>REALTIME</span>
+        <a href="/" class="btn btn-sm btn-secondary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          <span>Lihat Web</span>
+        </a>
+        <button type="button" class="btn btn-sm btn-danger hidden" id="btn-logout">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Keluar</span>
+        </button>
       </div>
     </div>
   </header>
 
   <main class="wrap">
     <!-- Login View -->
-    <section class="card" id="login-view">
-      <h1 class="card-title">Login Admin StikSound Lite</h1>
-      <p class="sub-text">Pantau trafik realtime, kesehatan VPS, moderasi stiker, dan atur pop-up iklan timer ekspor.</p>
+    <section class="card" id="login-view" style="max-width:440px;margin:28px auto 0;width:100%">
+      <div class="head-with-icon">
+        <div class="head-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <div>
+          <h1 class="card-title">Autentikasi Admin StikSound</h1>
+          <p class="sub-text">Monitoring realtime, kesehatan VPS, iklan sponsor timer, &amp; laporan analitik.</p>
+        </div>
+      </div>
       <form id="login-form" style="display:flex;flex-direction:column;gap:10px">
         <input type="password" id="input-password" class="input" placeholder="Masukkan password admin..." required />
-        <button type="submit" class="btn btn-primary">Masuk Dashboard</button>
+        <button type="submit" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          <span>Masuk ke Dashboard</span>
+        </button>
       </form>
     </section>
 
     <!-- Authenticated Dashboard View -->
     <div id="dashboard-view" class="hidden" style="display:flex;flex-direction:column;gap:12px">
-      <nav class="tab-nav">
-        <button type="button" class="tab-btn active" data-tab="monitor">Realtime &amp; VPS</button>
-        <button type="button" class="tab-btn" data-tab="ads">Iklan &amp; Timer</button>
-        <button type="button" class="tab-btn" data-tab="features">Fitur &amp; Galeri</button>
+      <!-- 4 Clean Tabs with Crisp SVG Icons -->
+      <nav class="tab-nav" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="monitor">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Realtime &amp; VPS</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="ads">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 2v5M8 2v5M2 12h20"/></svg>
+          <span>Iklan &amp; Timer</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="reports">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Laporan &amp; Audit</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="features">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Fitur &amp; Galeri</span>
+        </button>
       </nav>
 
       <!-- TAB 1: REALTIME & VPS HEALTH -->
       <section class="card" id="tab-monitor">
         <div class="card-head">
-          <div>
-            <h2 class="card-title">Kesehatan VPS &amp; Resource Server</h2>
-            <p class="sub-text mono" id="vps-host-info">Memuat info server...</p>
+          <div class="head-with-icon">
+            <div class="head-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            </div>
+            <div>
+              <h2 class="card-title">Kesehatan VPS &amp; Resource Server</h2>
+              <p class="sub-text mono" id="vps-host-info">Memuat info server...</p>
+            </div>
           </div>
-          <button type="button" class="btn btn-sm btn-secondary" id="btn-refresh-now">Refresh</button>
+          <button type="button" class="btn btn-sm btn-secondary" id="btn-refresh-now">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>Refresh</span>
+          </button>
         </div>
 
         <div class="stat-grid">
           <div class="stat-box">
-            <span class="stat-label">RAM App Node.js</span>
+            <div class="stat-top">
+              <span class="stat-label">RAM App Node.js</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 19v-3M10 19v-3M14 19v-3M18 19v-3M4 15h16a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1z"/></svg>
+            </div>
             <span class="stat-val green mono" id="vps-app-ram">0 MB</span>
+            <span class="stat-sub mono" id="vps-heap-ram">Heap: 0 MB</span>
           </div>
           <div class="stat-box">
-            <span class="stat-label">CPU Load (1m)</span>
+            <div class="stat-top">
+              <span class="stat-label">CPU Load (1m / 5m)</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+            </div>
             <span class="stat-val mono" id="vps-cpu-load">0.00</span>
+            <span class="stat-sub mono" id="vps-cpu-cores">1 vCPU</span>
           </div>
           <div class="stat-box">
-            <span class="stat-label">Disk Stiker Publik</span>
+            <div class="stat-top">
+              <span class="stat-label">Storage Galeri</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            </div>
             <span class="stat-val yellow mono" id="vps-disk-usage">0 KB</span>
+            <span class="stat-sub mono" id="vps-disk-files">0 file aktif</span>
           </div>
           <div class="stat-box">
-            <span class="stat-label">Uptime Server</span>
-            <span class="stat-val mono" id="vps-uptime">0m</span>
+            <div class="stat-top">
+              <span class="stat-label">Uptime Aplikasi</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <span class="stat-val blue mono" id="vps-uptime">0m</span>
+            <span class="stat-sub mono" id="vps-os-uptime">OS: 0j</span>
           </div>
         </div>
 
         <div class="field-group">
           <div class="field-label">
-            <span>Penggunaan RAM VPS Total</span>
+            <span>Pemakaian Memori RAM VPS Keseluruhan</span>
             <span class="mono" id="vps-sys-ram-label">0 / 0 MB (0%)</span>
           </div>
           <div class="meter-bar">
@@ -402,165 +919,380 @@
           </div>
         </div>
 
-        <div class="card-head" style="margin-top:4px">
-          <h3 class="card-title">Interaksi Pengunjung Realtime</h3>
-          <button type="button" class="btn btn-sm btn-danger" id="btn-reset-stats">Reset Angka</button>
+        <hr style="border:none;border-top:1px solid var(--border);margin:2px 0" />
+
+        <div class="card-head">
+          <div class="head-with-icon">
+            <div class="head-icon blue">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div>
+              <h3 class="card-title">Interaksi Pengunjung Realtime</h3>
+              <p class="sub-text">Update otomatis setiap 3 detik tanpa reload halaman.</p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-reset-stats">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>Reset Statistik</span>
+          </button>
         </div>
 
         <div class="stat-grid">
           <div class="stat-box">
-            <span class="stat-label">Online (2m terakhir)</span>
+            <span class="stat-label">User Online (2m)</span>
             <span class="stat-val green mono" id="st-online">0</span>
+            <span class="stat-sub">Pengunjung aktif</span>
           </div>
           <div class="stat-box">
             <span class="stat-label">Total Kunjungan</span>
             <span class="stat-val mono" id="st-visits">0</span>
+            <span class="stat-sub">Sesi masuk</span>
           </div>
           <div class="stat-box">
-            <span class="stat-label">Upload Media</span>
-            <span class="stat-val mono" id="st-uploads">0</span>
+            <span class="stat-label">Upload Media &amp; Audio</span>
+            <span class="stat-val blue mono" id="st-uploads">0</span>
+            <span class="stat-sub mono" id="st-uploads-detail">0 visual • 0 suara</span>
           </div>
           <div class="stat-box">
-            <span class="stat-label">Ekspor Video MP4</span>
+            <span class="stat-label">Ekspor Stiker MP4</span>
             <span class="stat-val green mono" id="st-mp4">0</span>
+            <span class="stat-sub">Stiker bersuara WA</span>
           </div>
           <div class="stat-box">
             <span class="stat-label">Ekspor Statis WebP</span>
             <span class="stat-val mono" id="st-webp">0</span>
+            <span class="stat-sub">Stiker gambar</span>
           </div>
           <div class="stat-box">
             <span class="stat-label">Publish ke Galeri</span>
             <span class="stat-val yellow mono" id="st-publish">0</span>
+            <span class="stat-sub">Tampil di terbaru</span>
           </div>
           <div class="stat-box">
-            <span class="stat-label">Putar Galeri</span>
+            <span class="stat-label">Putar Stiker Galeri</span>
             <span class="stat-val mono" id="st-plays">0</span>
+            <span class="stat-sub">Interaksi publik</span>
           </div>
           <div class="stat-box">
-            <span class="stat-label">Tayang / Klik Iklan</span>
+            <span class="stat-label">Iklan Tayang / Klik</span>
             <span class="stat-val yellow mono" id="st-ads">0 / 0</span>
+            <span class="stat-sub mono" id="st-ads-ctr">CTR: 0%</span>
           </div>
         </div>
 
         <div class="field-group">
-          <div class="field-label"><span>Aktivitas Live Terbaru</span></div>
+          <div class="field-label">
+            <span>Log Aktivitas Pengunjung Live</span>
+            <div class="filter-pills" id="event-filter-pills">
+              <button type="button" class="pill-btn active" data-evfilter="all">Semua</button>
+              <button type="button" class="pill-btn" data-evfilter="export">Ekspor</button>
+              <button type="button" class="pill-btn" data-evfilter="upload">Upload</button>
+              <button type="button" class="pill-btn" data-evfilter="ad">Iklan</button>
+            </div>
+          </div>
           <div class="event-list" id="event-list"></div>
         </div>
       </section>
 
-      <!-- TAB 2: PRE-EXPORT AD & TIMER (5-15s) -->
+      <!-- TAB 2: PRE-EXPORT AD & TIMER (5-15s) WITH INSTANT PNG PREVIEW -->
       <section class="card hidden" id="tab-ads">
         <div class="card-head">
-          <div>
-            <h2 class="card-title">Iklan Pop-up &amp; Timer Sebelum Ekspor</h2>
-            <p class="sub-text">Tampilkan gambar PNG/banner atau teks sponsor selama 5–15 detik sebelum user mengunduh stiker.</p>
+          <div class="head-with-icon">
+            <div class="head-icon yellow">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </div>
+            <div>
+              <h2 class="card-title">Iklan Pop-up &amp; Timer Sebelum Ekspor (5–15 Detik)</h2>
+              <p class="sub-text">Atur banner PNG/JPG/WebP, teks sponsor, dan garis hitung mundur sebelum tombol unduh terbuka.</p>
+            </div>
           </div>
         </div>
 
         <label class="switch-row">
           <div>
-            <div style="font-weight:800;font-size:0.88rem">Aktifkan Iklan Sebelum Ekspor</div>
-            <div class="sub-text">Default NONAKTIF (bisa dinyalakan kapan saja).</div>
+            <div style="font-weight:800;font-size:0.88rem">Aktifkan Pop-up Iklan &amp; Timer Sebelum Ekspor</div>
+            <div class="sub-text">Jika aktif, user melihat pop-up sponsor &amp; progress bar timer sebelum file stiker diunduh.</div>
           </div>
           <input type="checkbox" id="cfg-ad-enabled" class="toggle-switch" />
         </label>
 
-        <div class="field-group">
+        <div class="sub-card">
           <div class="field-label">
-            <span>Durasi Garis Timer Iklan (5 – 15 Detik)</span>
-            <span class="mono" style="color:var(--yellow)" id="val-ad-dur">7 detik</span>
+            <span>Durasi Countdown Timer Iklan (5 – 15 Detik)</span>
+            <span class="mono" style="color:var(--yellow);font-size:0.9rem" id="val-ad-dur">7 detik</span>
           </div>
           <input type="range" id="cfg-ad-duration" min="5" max="15" step="1" value="7" />
-        </div>
-
-        <div class="field-group">
-          <div class="field-label"><span>Gambar Banner Iklan (PNG / JPG / WebP, Maks. 2 MB)</span></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <input type="file" id="input-ad-image" accept="image/png,image/jpeg,image/webp" class="input" style="flex:1" />
-            <button type="button" class="btn btn-secondary" id="btn-upload-ad-img">Upload Gambar</button>
-            <button type="button" class="btn btn-danger" id="btn-clear-ad-img">Hapus Gambar</button>
+          <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:var(--ink-soft)" class="mono">
+            <span>5d (Cepat)</span>
+            <span>10d (Standar)</span>
+            <span>15d (Maksimal)</span>
           </div>
-          <img id="ad-img-preview" class="ad-preview-img hidden" alt="Preview Iklan" />
+        </div>
+
+        <!-- Polished Custom File Dropzone + Instant Live Image Preview -->
+        <div class="sub-card">
+          <div class="field-label">
+            <span>Banner Gambar Iklan (PNG / JPG / WebP • Maks. 2 MB)</span>
+            <span class="mono" id="ad-upload-status" style="color:var(--accent-bright)">Siap pilih gambar</span>
+          </div>
+
+          <div class="ad-upload-layout">
+            <!-- Left: Custom Tactile File Picker Card -->
+            <div class="upload-dropzone" id="ad-dropzone" tabindex="0" role="button" aria-label="Pilih atau drop gambar banner iklan PNG">
+              <div class="upload-icon-circle">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div style="font-weight:800;font-size:0.84rem" id="ad-pick-title">Klik atau Tarik Gambar PNG ke Sini</div>
+              <div class="sub-text" style="max-width:26ch">Otomatis menampilkan preview &amp; mengunggah banner ke server.</div>
+              <button type="button" class="btn btn-sm btn-secondary" id="btn-trigger-ad-file" style="margin-top:4px">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <span>Pilih File Gambar...</span>
+              </button>
+              <input type="file" id="input-ad-image" accept="image/png,image/jpeg,image/webp" class="sr-only" />
+            </div>
+
+            <!-- Right: Instant Image Preview Box -->
+            <div class="ad-preview-stage">
+              <div class="ad-preview-frame">
+                <img id="ad-img-preview" class="ad-preview-img hidden" alt="Preview Banner Iklan" />
+                <div id="ad-img-empty" class="ad-preview-empty">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  <span>Belum ada gambar banner aktif.<br />(Pop-up hanya menampilkan teks)</span>
+                </div>
+              </div>
+              <div class="ad-preview-foot">
+                <span class="mono" id="ad-img-meta">Tanpa gambar</span>
+                <button type="button" class="btn btn-sm btn-danger hidden" id="btn-clear-ad-img">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  <span>Hapus Banner</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label class="field-label" for="cfg-ad-title">Judul Pop-up Sponsor</label>
+            <input type="text" id="cfg-ad-title" class="input" maxlength="60" placeholder="Sponsor StikSound Lite" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="cfg-ad-cta">Label Tombol Klik (CTA)</label>
+            <input type="text" id="cfg-ad-cta" class="input" maxlength="32" placeholder="Kunjungi Sponsor" />
+          </div>
         </div>
 
         <div class="field-group">
-          <label class="field-label" for="cfg-ad-title">Judul Pop-up Iklan</label>
-          <input type="text" id="cfg-ad-title" class="input" maxlength="60" placeholder="Sponsor StikSound Lite" />
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="cfg-ad-text">Teks / Pesan Iklan</label>
-          <textarea id="cfg-ad-text" class="textarea" maxlength="220" placeholder="Tulis pesan promo atau informasi sponsor..."></textarea>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="cfg-ad-link">Link Tujuan Saat Iklan Diklik (Opsional)</label>
+          <label class="field-label" for="cfg-ad-link">URL Tujuan Saat Banner / Tombol Diklik (Opsional)</label>
           <input type="url" id="cfg-ad-link" class="input" placeholder="https://heyalk.com" />
         </div>
 
         <div class="field-group">
-          <label class="field-label" for="cfg-ad-cta">Teks Tombol Link</label>
-          <input type="text" id="cfg-ad-cta" class="input" maxlength="32" placeholder="Kunjungi Sponsor" />
+          <label class="field-label" for="cfg-ad-text">Pesan / Deskripsi Iklan</label>
+          <textarea id="cfg-ad-text" class="textarea" maxlength="220" placeholder="Tulis pesan promo, diskon, atau informasi sponsor..."></textarea>
         </div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn btn-primary" style="flex:1" id="btn-save-ad">Simpan Setelan Iklan</button>
-          <button type="button" class="btn btn-secondary" id="btn-preview-ad">Tes Pop-up Timer</button>
+          <button type="button" class="btn btn-primary" style="flex:1" id="btn-save-ad">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            <span>Simpan Setelan Iklan</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-preview-ad">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>Simulasi Pop-up Timer</span>
+          </button>
         </div>
       </section>
 
-      <!-- TAB 3: FEATURES & GALLERY MODERATION -->
-      <section class="card hidden" id="tab-features">
-        <h2 class="card-title">Kontrol Fitur Website</h2>
+      <!-- TAB 3: REPORTS, CONVERSION FUNNEL & AUDIT EXPORT -->
+      <section class="card hidden" id="tab-reports">
+        <div class="card-head">
+          <div class="head-with-icon">
+            <div class="head-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            </div>
+            <div>
+              <h2 class="card-title">Laporan Performa, Konversi &amp; Audit Trafik</h2>
+              <p class="sub-text" id="report-period-label">Ringkasan metrik penggunaan studio &amp; efektivitas iklan.</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-export-csv">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Unduh CSV</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-export-json">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span>Unduh JSON</span>
+            </button>
+          </div>
+        </div>
 
-        <div class="field-group">
+        <!-- Conversion Funnel Cards -->
+        <div class="sub-card">
           <div class="field-label">
-            <span>Batas Maksimal Stiker Galeri Terbaru</span>
-            <span class="mono" style="color:var(--accent)" id="val-gallery-max">50 stiker</span>
+            <span>Funnel Konversi Pengguna &amp; Efektivitas Studio</span>
+            <span class="mono" style="color:var(--accent-bright)" id="rep-total-exports-badge">0 Total Ekspor</span>
+          </div>
+          <div class="funnel-grid">
+            <div class="funnel-item">
+              <div class="funnel-head">
+                <span>Rasio Kunjungan → Upload Media</span>
+                <span class="mono" style="color:var(--blue)" id="rep-upload-rate">0%</span>
+              </div>
+              <div class="meter-bar"><div class="meter-fill blue" id="bar-upload-rate"></div></div>
+              <span class="stat-sub">Persentase pengunjung yang mulai mengunggah gambar/GIF/video</span>
+            </div>
+
+            <div class="funnel-item">
+              <div class="funnel-head">
+                <span>Rasio Upload → Selesai Ekspor</span>
+                <span class="mono" style="color:var(--accent-bright)" id="rep-export-conv">0%</span>
+              </div>
+              <div class="meter-bar"><div class="meter-fill" id="bar-export-conv"></div></div>
+              <span class="stat-sub">Persentase editor yang mengekspor MP4 atau WebP</span>
+            </div>
+
+            <div class="funnel-item">
+              <div class="funnel-head">
+                <span>Rasio Bagikan ke Galeri Terbaru</span>
+                <span class="mono" style="color:var(--yellow)" id="rep-share-rate">0%</span>
+              </div>
+              <div class="meter-bar"><div class="meter-fill yellow" id="bar-share-rate"></div></div>
+              <span class="stat-sub">Persentase hasil ekspor MP4 yang dipublikasikan ke galeri</span>
+            </div>
+
+            <div class="funnel-item">
+              <div class="funnel-head">
+                <span>Click-Through Rate (CTR) Iklan Sponsor</span>
+                <span class="mono" style="color:var(--yellow)" id="rep-ad-ctr">0%</span>
+              </div>
+              <div class="meter-bar"><div class="meter-fill yellow" id="bar-ad-ctr"></div></div>
+              <span class="stat-sub">Rasio klik tautan sponsor dibanding jumlah tayang pop-up</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hourly Activity Bar Chart -->
+        <div class="sub-card">
+          <div class="field-label">
+            <span>Grafik Aktivitas Per Jam (Kunjungan + Ekspor)</span>
+            <span class="mono" style="color:var(--ink-soft)">12 Jam Terakhir</span>
+          </div>
+          <div class="hourly-bars" id="rep-hourly-chart"></div>
+        </div>
+
+        <!-- Summary Breakdown Table & Top Creators -->
+        <div class="form-grid-2">
+          <div class="sub-card">
+            <div class="field-label"><span>Rincian Format &amp; Galeri</span></div>
+            <table class="report-table">
+              <tbody>
+                <tr>
+                  <td>Proporsi Ekspor MP4 Bersuara</td>
+                  <td class="mono" style="text-align:right;font-weight:800;color:var(--accent-bright)" id="rep-mp4-share">100%</td>
+                </tr>
+                <tr>
+                  <td>Rata-rata Durasi Stiker Galeri</td>
+                  <td class="mono" style="text-align:right;font-weight:800" id="rep-avg-dur">0.0d</td>
+                </tr>
+                <tr>
+                  <td>Stiker Animasi/Video vs Statis</td>
+                  <td class="mono" style="text-align:right;font-weight:800" id="rep-anim-ratio">0 / 0</td>
+                </tr>
+                <tr>
+                  <td>Stiker Dihapus (Moderasi)</td>
+                  <td class="mono" style="text-align:right;font-weight:800;color:var(--danger)" id="rep-deletes">0</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="sub-card">
+            <div class="field-label"><span>Top Kontributor Galeri Aktif</span></div>
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>Nama Pembuat</th>
+                  <th style="text-align:right">Stiker</th>
+                </tr>
+              </thead>
+              <tbody id="rep-top-creators">
+                <tr><td colspan="2" class="sub-text">Belum ada data kontributor.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: FEATURES & GALLERY MODERATION -->
+      <section class="card hidden" id="tab-features">
+        <div class="card-head">
+          <div class="head-with-icon">
+            <div class="head-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </div>
+            <div>
+              <h2 class="card-title">Kontrol Fitur Website &amp; Moderasi Galeri</h2>
+              <p class="sub-text">Ubah pengaturan publik secara instan tanpa restart server.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <div class="field-label">
+            <span>Batas Maksimal Stiker di Galeri "Baru Saja Dibuat"</span>
+            <span class="mono" style="color:var(--accent-bright)" id="val-gallery-max">50 stiker</span>
           </div>
           <input type="range" id="cfg-gallery-max" min="10" max="100" step="5" value="50" />
         </div>
 
         <label class="switch-row">
           <div>
-            <div style="font-weight:700;font-size:0.86rem">Izinkan Pengunjung Hapus Stiker Publik</div>
-            <div class="sub-text">Moderasi komunitas untuk menghapus stiker tidak pantas.</div>
+            <div style="font-weight:700;font-size:0.86rem">Izinkan Pengunjung Menghapus Stiker Publik</div>
+            <div class="sub-text">Moderasi komunitas agar pengunjung bisa ikut menghapus stiker tidak pantas.</div>
           </div>
           <input type="checkbox" id="cfg-allow-delete" class="toggle-switch" checked />
         </label>
 
         <label class="switch-row">
           <div>
-            <div style="font-weight:700;font-size:0.86rem">Default Nyalakan "Tampilkan di Galeri" Saat Ekspor</div>
-            <div class="sub-text">Otomatis centang opsi bagikan ke publik di tab Ekspor.</div>
+            <div style="font-weight:700;font-size:0.86rem">Default Nyalakan "Tampilkan di Galeri Terbaru" Saat Ekspor</div>
+            <div class="sub-text">Otomatis mencentang opsi publikasi galeri di tab Ekspor user.</div>
           </div>
           <input type="checkbox" id="cfg-default-publish" class="toggle-switch" checked />
         </label>
 
         <label class="switch-row">
           <div>
-            <div style="font-weight:700;font-size:0.86rem">Tampilkan Tombol Donate QRIS di Header</div>
-            <div class="sub-text">Menampilkan tombol traktir kopi QRIS heyalkstore.</div>
+            <div style="font-weight:700;font-size:0.86rem">Tampilkan Tombol Donate QRIS di Header Utama</div>
+            <div class="sub-text">Menampilkan tombol traktir kopi QRIS heyalkstore di pojok kanan atas.</div>
           </div>
           <input type="checkbox" id="cfg-show-donate" class="toggle-switch" checked />
         </label>
 
         <div class="field-group">
-          <label class="field-label" for="cfg-alert-text">Teks Banner Alert Galeri Publik</label>
+          <label class="field-label" for="cfg-alert-text">Teks Banner Peringatan Galeri Publik</label>
           <textarea id="cfg-alert-text" class="textarea" maxlength="240"></textarea>
         </div>
 
         <div class="field-group">
-          <label class="field-label" for="cfg-new-pass">Ganti Password Admin (Kosongkan jika tidak diganti)</label>
-          <input type="password" id="cfg-new-pass" class="input" placeholder="Minimal 6 karakter..." />
+          <label class="field-label" for="cfg-new-pass">Ganti Password Admin (Kosongkan jika tidak ingin mengubah)</label>
+          <input type="password" id="cfg-new-pass" class="input" placeholder="Password baru minimal 6 karakter..." />
         </div>
 
-        <button type="button" class="btn btn-primary" id="btn-save-features">Simpan Kontrol Fitur</button>
+        <button type="button" class="btn btn-primary" id="btn-save-features">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Simpan Perubahan Fitur</span>
+        </button>
 
-        <hr style="border:none;border-top:1px solid var(--border);margin:6px 0" />
+        <hr style="border:none;border-top:1px solid var(--border);margin:4px 0" />
 
         <div class="card-head">
-          <h3 class="card-title">Moderasi Stiker Galeri (<span id="admin-gallery-count">0</span>)</h3>
+          <div>
+            <h3 class="card-title">Moderasi Stiker Galeri Aktif (<span id="admin-gallery-count">0</span>)</h3>
+            <p class="sub-text">Putar suara stiker atau hapus permanen dari server VPS.</p>
+          </div>
         </div>
         <div class="gallery-admin-grid" id="admin-gallery-grid"></div>
       </section>
@@ -572,13 +1304,15 @@
     <div class="modal-card">
       <div class="card-head">
         <strong id="test-ad-title">Sponsor StikSound</strong>
-        <span class="mono" style="font-size:0.78rem;color:var(--yellow)" id="test-ad-countdown">7d</span>
+        <span class="mono" style="font-size:0.78rem;color:var(--yellow);background:var(--yellow-soft);padding:2px 8px;border-radius:999px" id="test-ad-countdown">7d</span>
       </div>
       <div class="timer-track">
         <div class="timer-fill" id="test-ad-bar"></div>
       </div>
-      <img id="test-ad-img" class="ad-preview-img hidden" alt="Sponsor" />
-      <p class="sub-text" id="test-ad-text" style="font-size:0.86rem;color:var(--ink)"></p>
+      <div class="ad-preview-frame" id="test-ad-img-wrap" style="height:175px">
+        <img id="test-ad-img" class="ad-preview-img" alt="Sponsor Banner" />
+      </div>
+      <p class="sub-text" id="test-ad-text" style="font-size:0.86rem;color:var(--ink);margin:0"></p>
       <a id="test-ad-cta" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-secondary hidden">Lihat Sponsor</a>
       <button type="button" class="btn btn-primary" id="btn-test-ad-done" disabled>Menyiapkan Ekspor... (7d)</button>
     </div>
@@ -592,18 +1326,35 @@
     const liveBadge = document.getElementById('live-badge');
     const btnLogout = document.getElementById('btn-logout');
     const toastBox = document.getElementById('toast-box');
+
+    const adDropzone = document.getElementById('ad-dropzone');
+    const inputAdImage = document.getElementById('input-ad-image');
+    const btnTriggerAdFile = document.getElementById('btn-trigger-ad-file');
+    const adImgPreview = document.getElementById('ad-img-preview');
+    const adImgEmpty = document.getElementById('ad-img-empty');
+    const adImgMeta = document.getElementById('ad-img-meta');
+    const adUploadStatus = document.getElementById('ad-upload-status');
+    const btnClearAdImg = document.getElementById('btn-clear-ad-img');
+
     let pollTimer = null;
     let currentCfg = {};
+    let latestOverview = null;
+    let activeEventFilter = 'all';
+    let localPreviewBlobUrl = null;
 
-    function toast(msg) {
+    function toast(msg, isError = false) {
       toastBox.textContent = msg;
+      toastBox.classList.toggle('error', isError);
       toastBox.classList.remove('hidden');
-      setTimeout(() => toastBox.classList.add('hidden'), 2400);
+      clearTimeout(toastBox._t);
+      toastBox._t = setTimeout(() => toastBox.classList.add('hidden'), 2600);
     }
 
     function fmtDuration(sec) {
-      const h = Math.floor(sec / 3600);
+      const d = Math.floor(sec / 86400);
+      const h = Math.floor((sec % 86400) / 3600);
       const m = Math.floor((sec % 3600) / 60);
+      if (d > 0) return `${d}h ${h}j`;
       return h > 0 ? `${h}j ${m}m` : `${m}m ${sec % 60}d`;
     }
 
@@ -612,6 +1363,167 @@
       if (d < 60) return `${d}d lalu`;
       if (d < 3600) return `${Math.floor(d / 60)}m lalu`;
       return `${Math.floor(d / 3600)}j lalu`;
+    }
+
+    function fmtBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / 1048576).toFixed(2)} MB`;
+    }
+
+    function renderAdBannerPreview(srcUrl, metaLabel = 'Banner Aktif') {
+      if (srcUrl) {
+        adImgPreview.src = srcUrl;
+        adImgPreview.classList.remove('hidden');
+        adImgEmpty.classList.add('hidden');
+        btnClearAdImg.classList.remove('hidden');
+        adImgMeta.textContent = metaLabel;
+      } else {
+        adImgPreview.removeAttribute('src');
+        adImgPreview.classList.add('hidden');
+        adImgEmpty.classList.remove('hidden');
+        btnClearAdImg.classList.add('hidden');
+        adImgMeta.textContent = 'Tanpa gambar';
+      }
+    }
+
+    function getEventIcon(type) {
+      if (type === 'export_mp4' || type === 'export_webp') return '⬇️';
+      if (type === 'upload_visual' || type === 'upload_audio') return '📁';
+      if (type === 'publish') return '🌐';
+      if (type === 'ad_view' || type === 'ad_click') return '⚡';
+      if (type === 'delete_gallery') return '🗑️';
+      if (type === 'play_gallery') return '🔊';
+      return '👀';
+    }
+
+    function renderEventList(events = []) {
+      const evList = document.getElementById('event-list');
+      evList.innerHTML = '';
+      const filtered = events.filter((ev) => {
+        if (activeEventFilter === 'all') return true;
+        if (activeEventFilter === 'export') return ev.type.startsWith('export_') || ev.type === 'publish';
+        if (activeEventFilter === 'upload') return ev.type.startsWith('upload_');
+        if (activeEventFilter === 'ad') return ev.type.startsWith('ad_');
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        evList.innerHTML = '<div class="sub-text" style="padding:12px;text-align:center">Belum ada aktivitas pada kategori ini.</div>';
+        return;
+      }
+
+      for (const ev of filtered) {
+        const row = document.createElement('div');
+        row.className = 'event-row';
+
+        const left = document.createElement('div');
+        left.className = 'event-left';
+
+        const badge = document.createElement('span');
+        badge.className = 'ev-badge';
+        badge.textContent = getEventIcon(ev.type);
+
+        const textWrap = document.createElement('div');
+        textWrap.style.minWidth = '0';
+        const titleStrong = document.createElement('strong');
+        titleStrong.textContent = ev.label;
+        textWrap.appendChild(titleStrong);
+
+        if (ev.detail) {
+          const detailSpan = document.createElement('span');
+          detailSpan.className = 'mono';
+          detailSpan.style.color = 'var(--accent-bright)';
+          detailSpan.style.marginLeft = '6px';
+          detailSpan.style.fontSize = '0.73rem';
+          detailSpan.textContent = `[${ev.detail}]`;
+          textWrap.appendChild(detailSpan);
+        }
+
+        left.append(badge, textWrap);
+
+        const right = document.createElement('div');
+        right.className = 'event-meta mono';
+        right.textContent = `${ev.ipMask} • ${fmtAgo(ev.time)}`;
+
+        row.append(left, right);
+        evList.appendChild(row);
+      }
+    }
+
+    function renderAnalyticsReport(rep, counters) {
+      if (!rep) return;
+      document.getElementById('rep-total-exports-badge').textContent = `${rep.totalExports} Total Ekspor`;
+      document.getElementById('rep-upload-rate').textContent = `${rep.uploadRatePct}%`;
+      document.getElementById('bar-upload-rate').style.width = `${rep.uploadRatePct}%`;
+
+      document.getElementById('rep-export-conv').textContent = `${rep.exportConvPct}%`;
+      document.getElementById('bar-export-conv').style.width = `${rep.exportConvPct}%`;
+
+      document.getElementById('rep-share-rate').textContent = `${rep.shareRatePct}%`;
+      document.getElementById('bar-share-rate').style.width = `${rep.shareRatePct}%`;
+
+      document.getElementById('rep-ad-ctr').textContent = `${rep.adCtrPct}%`;
+      document.getElementById('bar-ad-ctr').style.width = `${Math.min(100, rep.adCtrPct)}%`;
+
+      document.getElementById('rep-mp4-share').textContent = `${rep.mp4SharePct}% MP4`;
+      document.getElementById('rep-avg-dur').textContent = `${rep.avgDurationSec} detik`;
+      document.getElementById('rep-anim-ratio').textContent = `${rep.animatedCount} gerak / ${rep.staticCount} statis`;
+      document.getElementById('rep-deletes').textContent = counters?.galleryDeletes ?? 0;
+
+      if (rep.startedAt) {
+        const since = new Date(rep.startedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+        document.getElementById('report-period-label').textContent = `Data tercatat sejak ${since}`;
+      }
+
+      // Top creators
+      const tbody = document.getElementById('rep-top-creators');
+      tbody.innerHTML = '';
+      if (!rep.topCreators || rep.topCreators.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="2" class="sub-text">Belum ada stiker di galeri publik.</td></tr>';
+      } else {
+        for (const c of rep.topCreators) {
+          const tr = document.createElement('tr');
+          const tdName = document.createElement('td');
+          tdName.style.fontWeight = '700';
+          tdName.textContent = c.name;
+          const tdCount = document.createElement('td');
+          tdCount.className = 'mono';
+          tdCount.style.textAlign = 'right';
+          tdCount.style.color = 'var(--accent-bright)';
+          tdCount.textContent = `${c.count} stiker`;
+          tr.append(tdName, tdCount);
+          tbody.appendChild(tr);
+        }
+      }
+
+      // Hourly chart
+      const chart = document.getElementById('rep-hourly-chart');
+      chart.innerHTML = '';
+      const hourly = rep.hourly && rep.hourly.length > 0
+        ? rep.hourly
+        : [{ hour: 'Sekarang', visits: counters?.visits || 0, exports: rep.totalExports || 0 }];
+
+      let maxVal = 1;
+      for (const h of hourly) {
+        const sum = (h.visits || 0) + (h.exports || 0);
+        if (sum > maxVal) maxVal = sum;
+      }
+
+      for (const h of hourly) {
+        const total = (h.visits || 0) + (h.exports || 0);
+        const pct = Math.max(6, Math.round((total / maxVal) * 100));
+        const col = document.createElement('div');
+        col.className = 'h-col';
+        col.title = `${h.hour} — ${h.visits || 0} kunjungan, ${h.exports || 0} ekspor`;
+        col.innerHTML = `
+          <div class="h-bar-wrap">
+            <div class="h-bar" style="height:${pct}%"></div>
+          </div>
+          <span class="h-label mono">${h.hour}</span>
+        `;
+        chart.appendChild(col);
+      }
     }
 
     async function fetchOverview(populateForms = false) {
@@ -626,6 +1538,7 @@
       }
       if (!res.ok) return false;
       const data = await res.json();
+      latestOverview = data;
 
       loginView.classList.add('hidden');
       dashView.classList.remove('hidden');
@@ -634,11 +1547,15 @@
 
       // VPS Metrics
       const v = data.vps;
-      document.getElementById('vps-host-info').textContent = `${v.hostname} • ${v.platform} • Node ${v.nodeVersion} (${v.cpuCores} Core)`;
+      document.getElementById('vps-host-info').textContent = `${v.hostname} • ${v.platform} • Node ${v.nodeVersion}`;
       document.getElementById('vps-app-ram').textContent = `${v.processRamMb} MB`;
+      document.getElementById('vps-heap-ram').textContent = `Heap: ${v.heapUsedMb} MB`;
       document.getElementById('vps-cpu-load').textContent = `${v.loadAvg[0]} / ${v.loadAvg[1]}`;
-      document.getElementById('vps-disk-usage').textContent = `${v.uploadsSizeKb} KB (${v.uploadsCount} file)`;
+      document.getElementById('vps-cpu-cores').textContent = `${v.cpuCores} Core CPU`;
+      document.getElementById('vps-disk-usage').textContent = `${v.uploadsSizeKb} KB`;
+      document.getElementById('vps-disk-files').textContent = `${v.uploadsCount} file aktif`;
       document.getElementById('vps-uptime').textContent = fmtDuration(v.appUptimeSec);
+      document.getElementById('vps-os-uptime').textContent = `OS: ${fmtDuration(v.osUptimeSec)}`;
       document.getElementById('vps-sys-ram-label').textContent = `${v.sysUsedRamMb} / ${v.sysTotalRamMb} MB (${v.sysRamPct}%)`;
       document.getElementById('vps-sys-ram-bar').style.width = `${Math.min(100, v.sysRamPct)}%`;
 
@@ -648,30 +1565,17 @@
       document.getElementById('st-online').textContent = r.onlineNow;
       document.getElementById('st-visits').textContent = c.visits;
       document.getElementById('st-uploads').textContent = c.visualUploads + c.audioUploads;
+      document.getElementById('st-uploads-detail').textContent = `${c.visualUploads} visual • ${c.audioUploads} suara`;
       document.getElementById('st-mp4').textContent = c.mp4Exports;
       document.getElementById('st-webp').textContent = c.webpExports;
       document.getElementById('st-publish').textContent = c.publishes;
       document.getElementById('st-plays').textContent = c.galleryPlays;
       document.getElementById('st-ads').textContent = `${c.adViews} / ${c.adClicks}`;
+      const ctr = c.adViews > 0 ? ((c.adClicks / c.adViews) * 100).toFixed(1) : '0.0';
+      document.getElementById('st-ads-ctr').textContent = `CTR: ${ctr}%`;
 
-      // Live Event Feed
-      const evList = document.getElementById('event-list');
-      evList.innerHTML = '';
-      if (!r.recentEvents || r.recentEvents.length === 0) {
-        evList.innerHTML = '<div class="sub-text" style="padding:10px">Belum ada aktivitas terekam.</div>';
-      } else {
-        for (const ev of r.recentEvents) {
-          const row = document.createElement('div');
-          row.className = 'event-row';
-          const left = document.createElement('div');
-          left.innerHTML = `<strong>${ev.label}</strong> ${ev.detail ? `<span class="mono" style="color:var(--accent)">(${ev.detail})</span>` : ''}`;
-          const right = document.createElement('div');
-          right.className = 'event-meta mono';
-          right.textContent = `${ev.ipMask} • ${fmtAgo(ev.time)}`;
-          row.append(left, right);
-          evList.appendChild(row);
-        }
-      }
+      renderEventList(r.recentEvents || []);
+      renderAnalyticsReport(data.report, c);
 
       // Admin Gallery Moderation
       document.getElementById('admin-gallery-count').textContent = data.gallery.length;
@@ -680,24 +1584,57 @@
       for (const item of data.gallery) {
         const card = document.createElement('div');
         card.className = 'g-item';
+
+        const thumbWrap = document.createElement('div');
+        thumbWrap.className = 'g-thumb-wrap';
         const img = document.createElement('img');
         img.src = item.thumbUrl;
         img.loading = 'lazy';
+        thumbWrap.appendChild(img);
+
         const meta = document.createElement('div');
         meta.style.overflow = 'hidden';
         meta.style.textOverflow = 'ellipsis';
         meta.style.whiteSpace = 'nowrap';
+        meta.style.fontWeight = '700';
         meta.textContent = `${item.creator} (${item.durationSec}d)`;
+
+        const actions = document.createElement('div');
+        actions.className = 'g-actions';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'btn btn-sm btn-secondary';
+        playBtn.style.flex = '1';
+        playBtn.textContent = 'Putar';
+        playBtn.onclick = () => {
+          const existingVid = thumbWrap.querySelector('video');
+          if (existingVid) {
+            existingVid.remove();
+            playBtn.textContent = 'Putar';
+            return;
+          }
+          const vid = document.createElement('video');
+          vid.src = item.videoUrl;
+          vid.autoplay = true;
+          vid.loop = true;
+          vid.playsInline = true;
+          thumbWrap.appendChild(vid);
+          playBtn.textContent = 'Stop';
+        };
+
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'btn btn-sm btn-danger';
         delBtn.textContent = 'Hapus';
         delBtn.onclick = async () => {
           await fetch(`/api/recent/${item.id}`, { method: 'DELETE' });
-          toast('Stiker dihapus');
+          toast('Stiker dihapus dari galeri');
           fetchOverview(false);
         };
-        card.append(img, meta, delBtn);
+
+        actions.append(playBtn, delBtn);
+        card.append(thumbWrap, meta, actions);
         gGrid.appendChild(card);
       }
 
@@ -711,12 +1648,11 @@
         document.getElementById('cfg-ad-link').value = currentCfg.adLinkUrl || '';
         document.getElementById('cfg-ad-cta').value = currentCfg.adCtaText || '';
 
-        const adPreview = document.getElementById('ad-img-preview');
-        if (currentCfg.adImageUrl) {
-          adPreview.src = currentCfg.adImageUrl;
-          adPreview.classList.remove('hidden');
-        } else {
-          adPreview.classList.add('hidden');
+        if (!localPreviewBlobUrl) {
+          renderAdBannerPreview(
+            currentCfg.adImageUrl ? `${currentCfg.adImageUrl}?t=${Date.now()}` : '',
+            currentCfg.adImageUrl ? 'Tersimpan di server ✓' : 'Tanpa gambar'
+          );
         }
 
         document.getElementById('cfg-gallery-max').value = currentCfg.galleryMaxItems || 50;
@@ -749,7 +1685,7 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast(data.error || 'Login gagal');
+        toast(data.error || 'Login gagal', true);
         return;
       }
       document.getElementById('input-password').value = '';
@@ -774,11 +1710,20 @@
 
     document.getElementById('btn-reset-stats').addEventListener('click', async () => {
       await fetch('/api/admin/reset-stats', { method: 'POST' });
-      toast('Statistik di-reset');
+      toast('Statistik berhasil di-reset');
       fetchOverview(false);
     });
 
-    // Tab navigation
+    // Event Filter Pills
+    document.getElementById('event-filter-pills').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-evfilter]');
+      if (!btn) return;
+      activeEventFilter = btn.dataset.evfilter;
+      document.querySelectorAll('#event-filter-pills .pill-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderEventList(latestOverview?.realtime?.recentEvents || []);
+    });
+
+    // 4-Tab Navigation
     document.querySelector('.tab-nav').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-tab]');
       if (!btn) return;
@@ -786,6 +1731,7 @@
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
       document.getElementById('tab-monitor').classList.toggle('hidden', t !== 'monitor');
       document.getElementById('tab-ads').classList.toggle('hidden', t !== 'ads');
+      document.getElementById('tab-reports').classList.toggle('hidden', t !== 'reports');
       document.getElementById('tab-features').classList.toggle('hidden', t !== 'features');
     });
 
@@ -797,36 +1743,89 @@
       document.getElementById('val-gallery-max').textContent = `${e.target.value} stiker`;
     });
 
-    document.getElementById('btn-upload-ad-img').addEventListener('click', async () => {
-      const f = document.getElementById('input-ad-image').files?.[0];
-      if (!f) {
-        toast('Pilih file gambar PNG/JPG/WebP terlebih dahulu');
+    // ---------- Instant Ad Image Preview + Auto Upload ----------
+    async function handleAdImageFile(file) {
+      if (!file) return;
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+        toast('Gunakan gambar format PNG, JPG, atau WebP', true);
         return;
       }
-      const fd = new FormData();
-      fd.append('image', f);
-      const res = await fetch('/api/admin/ad-image', { method: 'POST', body: fd });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast(data.error || 'Gagal upload gambar');
+      if (file.size > 2 * 1024 * 1024) {
+        toast('Ukuran gambar maksimal 2 MB', true);
         return;
       }
-      currentCfg.adImageUrl = data.adImageUrl;
-      const adPreview = document.getElementById('ad-img-preview');
-      adPreview.src = data.adImageUrl;
-      adPreview.classList.remove('hidden');
-      toast('Gambar iklan berhasil diunggah!');
+
+      // 1. Show instant local preview immediately upon selection
+      if (localPreviewBlobUrl) URL.revokeObjectURL(localPreviewBlobUrl);
+      localPreviewBlobUrl = URL.createObjectURL(file);
+      document.getElementById('ad-pick-title').textContent = file.name;
+      adUploadStatus.textContent = 'Mengunggah ke server...';
+      renderAdBannerPreview(localPreviewBlobUrl, `${file.name} (${fmtBytes(file.size)})`);
+
+      // 2. Upload to server automatically so it's saved & ready
+      try {
+        const fd = new FormData();
+        fd.append('image', file);
+        const res = await fetch('/api/admin/ad-image', { method: 'POST', body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          adUploadStatus.textContent = 'Gagal upload';
+          toast(data.error || 'Gagal mengunggah gambar iklan', true);
+          return;
+        }
+        currentCfg.adImageUrl = data.adImageUrl;
+        adUploadStatus.textContent = 'Tersimpan di server ✓';
+        renderAdBannerPreview(`${data.adImageUrl}?t=${Date.now()}`, `${file.name} • Tersimpan ✓`);
+        toast('Banner iklan berhasil diunggah & siap tampil!');
+      } catch {
+        adUploadStatus.textContent = 'Gagal jaringan';
+        toast('Gagal mengunggah gambar ke server', true);
+      }
+    }
+
+    btnTriggerAdFile.addEventListener('click', (e) => {
+      e.stopPropagation();
+      inputAdImage.click();
+    });
+    adDropzone.addEventListener('click', () => inputAdImage.click());
+    adDropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        inputAdImage.click();
+      }
+    });
+    adDropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      adDropzone.classList.add('dragover');
+    });
+    adDropzone.addEventListener('dragleave', () => adDropzone.classList.remove('dragover'));
+    adDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      adDropzone.classList.remove('dragover');
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handleAdImageFile(f);
+    });
+    inputAdImage.addEventListener('change', () => {
+      const f = inputAdImage.files?.[0];
+      inputAdImage.value = '';
+      if (f) handleAdImageFile(f);
     });
 
-    document.getElementById('btn-clear-ad-img').addEventListener('click', async () => {
+    btnClearAdImg.addEventListener('click', async () => {
+      if (localPreviewBlobUrl) {
+        URL.revokeObjectURL(localPreviewBlobUrl);
+        localPreviewBlobUrl = null;
+      }
       currentCfg.adImageUrl = '';
-      document.getElementById('ad-img-preview').classList.add('hidden');
+      document.getElementById('ad-pick-title').textContent = 'Klik atau Tarik Gambar PNG ke Sini';
+      adUploadStatus.textContent = 'Gambar dihapus';
+      renderAdBannerPreview('', 'Tanpa gambar');
       await fetch('/api/admin/config', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ adImageUrl: '' })
       });
-      toast('Gambar iklan dihapus');
+      toast('Banner gambar iklan dihapus');
     });
 
     document.getElementById('btn-save-ad').addEventListener('click', async () => {
@@ -846,7 +1845,9 @@
       if (res.ok) {
         const d = await res.json();
         currentCfg = d.config;
-        toast('Setelan iklan & timer disimpan!');
+        toast('Setelan iklan & timer berhasil disimpan!');
+      } else {
+        toast('Gagal menyimpan setelan iklan', true);
       }
     });
 
@@ -871,6 +1872,51 @@
       }
     });
 
+    // ---------- Export Audit Report (CSV & JSON) ----------
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      if (!latestOverview) return;
+      const blob = new Blob([JSON.stringify(latestOverview, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `stiksound-audit-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Laporan JSON diunduh');
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      if (!latestOverview) return;
+      const c = latestOverview.realtime?.counters || {};
+      const r = latestOverview.report || {};
+      const rows = [
+        ['Metrik', 'Nilai'],
+        ['Waktu Ekspor Laporan', new Date().toISOString()],
+        ['Pengunjung Online (2m)', latestOverview.realtime?.onlineNow || 0],
+        ['Total Kunjungan', c.visits || 0],
+        ['Upload Visual', c.visualUploads || 0],
+        ['Upload Suara', c.audioUploads || 0],
+        ['Ekspor Stiker MP4', c.mp4Exports || 0],
+        ['Ekspor Stiker WebP', c.webpExports || 0],
+        ['Publish Galeri', c.publishes || 0],
+        ['Putar Stiker Galeri', c.galleryPlays || 0],
+        ['Hapus Stiker Galeri', c.galleryDeletes || 0],
+        ['Iklan Tayang', c.adViews || 0],
+        ['Iklan Diklik', c.adClicks || 0],
+        ['Rasio Konversi Ekspor (%)', r.exportConvPct || 0],
+        ['CTR Iklan (%)', r.adCtrPct || 0]
+      ];
+      const csv = rows.map((line) => line.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `stiksound-laporan-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Laporan CSV diunduh');
+    });
+
     // Live Ad Countdown Preview inside /admin
     const testAdModal = document.getElementById('modal-test-ad');
     const btnTestAdDone = document.getElementById('btn-test-ad-done');
@@ -880,13 +1926,17 @@
       const dur = Number(document.getElementById('cfg-ad-duration').value) || 7;
       document.getElementById('test-ad-title').textContent = document.getElementById('cfg-ad-title').value || 'Sponsor StikSound';
       document.getElementById('test-ad-text').textContent = document.getElementById('cfg-ad-text').value || '';
+
+      const imgWrap = document.getElementById('test-ad-img-wrap');
       const imgEl = document.getElementById('test-ad-img');
-      if (currentCfg.adImageUrl) {
-        imgEl.src = currentCfg.adImageUrl;
-        imgEl.classList.remove('hidden');
+      const activePreviewSrc = localPreviewBlobUrl || (currentCfg.adImageUrl ? `${currentCfg.adImageUrl}?t=${Date.now()}` : '');
+      if (activePreviewSrc) {
+        imgEl.src = activePreviewSrc;
+        imgWrap.classList.remove('hidden');
       } else {
-        imgEl.classList.add('hidden');
+        imgWrap.classList.add('hidden');
       }
+
       const ctaEl = document.getElementById('test-ad-cta');
       const linkVal = document.getElementById('cfg-ad-link').value.trim();
       if (linkVal) {

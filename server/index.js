@@ -237,8 +237,9 @@ export async function createAppServer(opts = {}) {
               realtime: {
                 onlineNow: admin.getOnlineCount(),
                 counters: admin.counters,
-                recentEvents: admin.recentEvents.slice(0, 40)
+                recentEvents: admin.recentEvents.slice(0, 60)
               },
+              report: admin.getAnalyticsReport(gallery),
               config: admin.getPublicConfig(),
               gallery
             },

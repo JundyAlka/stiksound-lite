@@ -71,6 +71,8 @@ export class AdminService {
       adViews: 0,
       adClicks: 0
     };
+    this.startedAt = new Date().toISOString();
+    this.hourlyBuckets = {}; // 'YYYY-MM-DD HH:00' -> { visits, uploads, exports, ads }
     this.recentEvents = [];
     this.activeVisitors = new Map(); // ip -> lastSeenMs
     this._saveTimer = null;
@@ -106,8 +108,14 @@ export class AdminService {
       if (parsed.counters) {
         this.counters = { ...this.counters, ...parsed.counters };
       }
+      if (parsed.startedAt) {
+        this.startedAt = parsed.startedAt;
+      }
+      if (parsed.hourlyBuckets && typeof parsed.hourlyBuckets === 'object') {
+        this.hourlyBuckets = parsed.hourlyBuckets;
+      }
       if (Array.isArray(parsed.recentEvents)) {
-        this.recentEvents = parsed.recentEvents.slice(0, 50);
+        this.recentEvents = parsed.recentEvents.slice(0, 80);
       }
     } catch {
       await this._saveStats();
@@ -123,7 +131,12 @@ export class AdminService {
 
   async _saveStats() {
     const tmp = `${this.statsPath}.tmp`;
-    const payload = { counters: this.counters, recentEvents: this.recentEvents.slice(0, 50) };
+    const payload = {
+      startedAt: this.startedAt,
+      counters: this.counters,
+      hourlyBuckets: this.hourlyBuckets,
+      recentEvents: this.recentEvents.slice(0, 80)
+    };
     await fs.writeFile(tmp, JSON.stringify(payload, null, 2), 'utf8');
     await fs.rename(tmp, this.statsPath);
   }
@@ -243,20 +256,38 @@ export class AdminService {
       default: return;
     }
 
+    const nowIso = new Date(now).toISOString();
+    const hourKey = `${nowIso.slice(0, 10)} ${nowIso.slice(11, 13)}:00`;
+    if (!this.hourlyBuckets[hourKey]) {
+      this.hourlyBuckets[hourKey] = { visits: 0, uploads: 0, exports: 0, ads: 0 };
+    }
+    const bucket = this.hourlyBuckets[hourKey];
+    if (type === 'visit') bucket.visits++;
+    else if (type === 'upload_visual' || type === 'upload_audio') bucket.uploads++;
+    else if (type === 'export_mp4' || type === 'export_webp') bucket.exports++;
+    else if (type === 'ad_view' || type === 'ad_click') bucket.ads++;
+
+    // Keep only newest 24 hourly buckets
+    const keys = Object.keys(this.hourlyBuckets).sort();
+    while (keys.length > 24) {
+      const old = keys.shift();
+      delete this.hourlyBuckets[old];
+    }
+
     const safeDetail = typeof detail === 'string'
       ? detail.replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 64)
       : '';
 
     this.recentEvents.unshift({
       id: crypto.randomBytes(4).toString('hex'),
-      time: new Date(now).toISOString(),
+      time: nowIso,
       type,
       label: EVENT_LABELS[type] || type,
       detail: safeDetail,
       ipMask: maskIp(ip)
     });
-    if (this.recentEvents.length > 50) {
-      this.recentEvents.length = 50;
+    if (this.recentEvents.length > 80) {
+      this.recentEvents.length = 80;
     }
     this._scheduleSaveStats();
   }
@@ -265,8 +296,59 @@ export class AdminService {
     for (const k of Object.keys(this.counters)) {
       this.counters[k] = 0;
     }
+    this.startedAt = new Date().toISOString();
+    this.hourlyBuckets = {};
     this.recentEvents = [];
     await this._saveStats();
+  }
+
+  getAnalyticsReport(gallery = []) {
+    const c = this.counters;
+    const totalUploads = c.visualUploads + c.audioUploads;
+    const totalExports = c.mp4Exports + c.webpExports;
+    const uploadRatePct = c.visits > 0 ? Math.min(100, Math.round((c.visualUploads / c.visits) * 100)) : 0;
+    const exportConvPct = c.visualUploads > 0 ? Math.min(100, Math.round((totalExports / c.visualUploads) * 100)) : 0;
+    const shareRatePct = c.mp4Exports > 0 ? Math.min(100, Math.round((c.publishes / c.mp4Exports) * 100)) : 0;
+    const adCtrPct = c.adViews > 0 ? Math.min(100, Math.round((c.adClicks / c.adViews) * 1000) / 10) : 0;
+    const mp4SharePct = totalExports > 0 ? Math.round((c.mp4Exports / totalExports) * 100) : 100;
+
+    // Top creators in active gallery
+    const creatorMap = {};
+    let animatedCount = 0;
+    let totalDur = 0;
+    for (const item of gallery) {
+      const name = item.creator || 'Anonim';
+      creatorMap[name] = (creatorMap[name] || 0) + 1;
+      if (item.isAnimated) animatedCount++;
+      totalDur += Number(item.durationSec) || 0;
+    }
+    const topCreators = Object.entries(creatorMap)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([name, count]) => ({ name, count }));
+
+    const avgDurationSec = gallery.length > 0 ? Math.round((totalDur / gallery.length) * 10) / 10 : 0;
+
+    const hourly = Object.entries(this.hourlyBuckets)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .slice(-12)
+      .map(([hour, data]) => ({ hour: hour.slice(11), fullHour: hour, ...data }));
+
+    return {
+      startedAt: this.startedAt,
+      totalUploads,
+      totalExports,
+      uploadRatePct,
+      exportConvPct,
+      shareRatePct,
+      adCtrPct,
+      mp4SharePct,
+      avgDurationSec,
+      animatedCount,
+      staticCount: Math.max(0, gallery.length - animatedCount),
+      topCreators,
+      hourly
+    };
   }
 
   getOnlineCount() {
