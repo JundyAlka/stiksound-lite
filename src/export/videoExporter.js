@@ -152,22 +152,46 @@ export async function detectBestVideoExportMode() {
 
 function seekVideoTo(video, targetSec) {
   return new Promise((resolve) => {
-    const clamped = Math.max(0, Math.min(targetSec, Math.max(0, (video.duration || 0) - 0.02)));
-    if (Math.abs(video.currentTime - clamped) < 0.005 && video.readyState >= 2) {
+    const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 10;
+    const clamped = Math.max(0, Math.min(targetSec, Math.max(0, dur - 0.02)));
+    if (Math.abs(video.currentTime - clamped) < 0.004 && video.readyState >= 2) {
       resolve();
       return;
     }
 
     let settled = false;
-    const done = () => {
+    const finish = () => {
       if (settled) return;
       settled = true;
-      video.removeEventListener('seeked', done);
+      video.removeEventListener('seeked', onSeeked);
       clearTimeout(timer);
       resolve();
     };
-    const timer = setTimeout(done, 220);
-    video.addEventListener('seeked', done);
+
+    const onSeeked = () => {
+      // Wait one rAF/vFC tick so the browser commits the decoded frame texture before canvas drawImage
+      if (typeof video.requestVideoFrameCallback === 'function') {
+        let rvfcDone = false;
+        const cap = setTimeout(() => {
+          if (!rvfcDone) {
+            rvfcDone = true;
+            finish();
+          }
+        }, 80);
+        video.requestVideoFrameCallback(() => {
+          if (!rvfcDone) {
+            rvfcDone = true;
+            clearTimeout(cap);
+            finish();
+          }
+        });
+      } else {
+        requestAnimationFrame(() => finish());
+      }
+    };
+
+    const timer = setTimeout(finish, 1500);
+    video.addEventListener('seeked', onSeeked);
     video.currentTime = clamped;
   });
 }
@@ -242,6 +266,11 @@ async function encodeViaWebCodecs({
   const totalFrames = Math.max(6, Math.round(durationSec * FPS));
   const frameDurUs = Math.round(1_000_000 / FPS);
 
+  if (state.visual?.type === 'video' && state.visual.videoEl) {
+    state.visual.videoEl.pause();
+    state.visual.videoEl.playbackRate = 1.0;
+  }
+
   for (let i = 0; i < totalFrames; i++) {
     if (encoderErr) throw encoderErr;
     const tSec = i / FPS;
@@ -264,7 +293,7 @@ async function encodeViaWebCodecs({
     videoEncoder.encode(vf, { keyFrame: i % 24 === 0 });
     vf.close();
 
-    while (videoEncoder.encodeQueueSize > 8) {
+    while (videoEncoder.encodeQueueSize > 6) {
       await new Promise((r) => setTimeout(r, 4));
     }
 
@@ -319,6 +348,7 @@ async function encodeViaMediaRecorder({
   const workCtx = workCanvas.getContext('2d');
 
   const stream = workCanvas.captureStream(FPS);
+  const videoTrack = stream.getVideoTracks()[0];
   let audioCtx = null;
   let audioSrc = null;
 
@@ -371,21 +401,21 @@ async function encodeViaMediaRecorder({
 
   const startedAt = performance.now();
   await new Promise((resolve) => {
-    const step = () => {
+    const intervalMs = Math.round(1000 / FPS);
+    const timer = setInterval(() => {
       const elapsed = (performance.now() - startedAt) / 1000;
       renderer.render(workCtx, state, Math.min(elapsed, durationSec), {
         opaqueBackground: true,
         showGuides: false,
         bgRemover
       });
+      videoTrack?.requestFrame?.();
       onProgress(Math.min(96, Math.round((elapsed / durationSec) * 96)));
       if (elapsed >= durationSec) {
+        clearInterval(timer);
         resolve();
-        return;
       }
-      requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+    }, intervalMs);
   });
 
   if (state.visual?.type === 'video' && state.visual.videoEl) {

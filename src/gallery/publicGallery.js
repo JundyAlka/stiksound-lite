@@ -56,7 +56,7 @@ export function initPublicGallery() {
       activeVideo.classList.add('hidden');
     }
     if (activeCard) {
-      activeCard.classList.remove('is-playing');
+      activeCard.classList.remove('is-playing', 'is-loading');
       activeCard.querySelector('img')?.classList.remove('hidden');
     }
     activeCard = null;
@@ -73,19 +73,37 @@ export function initPublicGallery() {
     activeCard = card;
     activeVideo = video;
 
+    video.preload = 'auto';
     video.src = item.videoUrl;
     video.muted = false;
     video.loop = true;
-    img.classList.add('hidden');
-    video.classList.remove('hidden');
-    card.classList.add('is-playing');
+    card.classList.add('is-loading');
 
-    video.play().catch(() => {
-      // If unmuted autoplay is blocked, retry muted and notify user
-      video.muted = true;
-      video.play().catch(() => stopCurrent());
-      showToast('Ketuk lagi untuk suara.', 'info', 1500);
-    });
+    const startPlayback = () => {
+      if (activeVideo !== video) return;
+      card.classList.remove('is-loading');
+      img.classList.add('hidden');
+      video.classList.remove('hidden');
+      card.classList.add('is-playing');
+      video.play().catch(() => {
+        video.muted = true;
+        video.play().catch(() => stopCurrent());
+        showToast('Ketuk lagi untuk suara.', 'info', 1500);
+      });
+    };
+
+    // Wait briefly for initial buffer (canplay) so playback starts smooth at full FPS without stuttering
+    let started = false;
+    const onReady = () => {
+      if (started) return;
+      started = true;
+      clearTimeout(fallbackTimer);
+      video.removeEventListener('canplay', onReady);
+      startPlayback();
+    };
+    const fallbackTimer = setTimeout(onReady, 1200);
+    video.addEventListener('canplay', onReady);
+    video.load();
 
     fetch('/api/track', {
       method: 'POST',
