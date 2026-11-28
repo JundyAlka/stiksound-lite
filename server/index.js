@@ -36,7 +36,8 @@ const MIME_MAP = {
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
   '.ico': 'image/x-icon',
-  '.txt': 'text/plain; charset=utf-8'
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8'
 };
 
 const SAFE_UPLOAD_RE = /^([a-f0-9]{16}|sponsor-ad-[a-f0-9]{8})\.(mp4|webm|webp|png|jpg)$/;
@@ -621,12 +622,16 @@ export async function createAppServer(opts = {}) {
             ? 'no-cache'
             : 'public, max-age=3600';
 
-        res.writeHead(200, {
+        const headers = {
           'Content-Type': MIME_MAP[ext] || 'application/octet-stream',
           'Content-Length': stat.size,
           'X-Content-Type-Options': 'nosniff',
           'Cache-Control': cacheControl
-        });
+        };
+        if (isAdminRoute) {
+          headers['X-Robots-Tag'] = 'noindex, nofollow';
+        }
+        res.writeHead(200, headers);
         if (req.method === 'HEAD') return res.end();
         return fs.createReadStream(filePath).pipe(res);
       }
