@@ -1679,17 +1679,19 @@ input[type="range"]::-moz-range-thumb {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(24, 24, 27, 0.58);
+  background: rgba(12, 12, 11, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 14px;
 }
 
 .modal-card {
   width: 100%;
   max-width: 400px;
-  max-height: 90dvh;
+  max-height: 92dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--surface);
@@ -1700,6 +1702,10 @@ input[type="range"]::-moz-range-thumb {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.modal-ad-card {
+  max-width: 440px;
 }
 
 .modal-compact {
@@ -1785,11 +1791,31 @@ input[type="range"]::-moz-range-thumb {
 
 .ad-banner-img {
   width: 100%;
-  max-height: 210px;
+  height: auto;
+  max-height: 58dvh;
   object-fit: contain;
   border-radius: 14px;
   border: 1px solid var(--border);
-  background: var(--surface-alt);
+  background: transparent;
+  display: block;
+}
+
+.btn-cta {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  font-weight: 800;
+  font-size: 0.9rem;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+
+.btn-cta:hover {
+  filter: brightness(1.04);
 }
 
 body.no-public-delete .card-del-btn {

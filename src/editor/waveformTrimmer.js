@@ -22,6 +22,14 @@ export class WaveformTrimmer {
     this.dragEnd0 = 0;
 
     this._bindEvents();
+    if (typeof ResizeObserver === 'function') {
+      this._ro = new ResizeObserver(() => {
+        if (this.peaks && this.canvas.getBoundingClientRect().width > 0) {
+          this.draw();
+        }
+      });
+      this._ro.observe(this.canvas);
+    }
   }
 
   setData({ peaks, durationSec, trimStart, trimEnd, maxDuration }) {

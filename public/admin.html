@@ -42,6 +42,12 @@
 
     *, *::before, *::after { box-sizing: border-box; }
 
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
     body {
       margin: 0;
       min-height: 100dvh;
@@ -76,62 +82,82 @@
       background: rgba(20, 20, 19, 0.92);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
+      width: 100%;
     }
 
     .topbar-inner {
       max-width: 780px;
+      width: 100%;
       margin: 0 auto;
-      padding: 10px 14px;
+      padding: 9px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       text-decoration: none;
       color: inherit;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .brand-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      min-width: 0;
     }
 
     .brand-title {
       font-weight: 800;
       font-size: 1rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      line-height: 1.1;
       letter-spacing: -0.02em;
     }
 
     .badge-admin {
-      font-size: 0.63rem;
+      font-size: 0.58rem;
       font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 6px;
+      padding: 2px 6px;
+      border-radius: 5px;
       background: var(--yellow);
       color: var(--yellow-ink);
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      line-height: 1.15;
     }
 
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .top-actions .btn-sm {
+      white-space: nowrap;
+      padding: 0 9px;
+      font-size: 0.72rem;
     }
 
     .live-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.7rem;
+      gap: 5px;
+      font-size: 0.66rem;
       font-weight: 800;
-      padding: 5px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
       background: var(--accent-soft);
       border: 1px solid rgba(34, 197, 94, 0.35);
       color: var(--accent-bright);
+      white-space: nowrap;
     }
 
     .live-dot {
@@ -145,12 +171,20 @@
     @keyframes pulse { from { opacity: 1; transform: scale(1); } to { opacity: 0.35; transform: scale(0.85); } }
 
     .wrap {
+      width: 100%;
       max-width: 780px;
-      margin: 14px auto 0;
-      padding: 0 12px;
+      margin: 12px auto 0;
+      padding: 0 10px;
       display: flex;
       flex-direction: column;
       gap: 12px;
+      min-width: 0;
+      overflow-x: hidden;
+    }
+
+    #dashboard-view {
+      width: 100%;
+      min-width: 0;
     }
 
     /* Cards */
@@ -158,21 +192,25 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 15px;
+      padding: 13px;
       box-shadow: var(--shadow-sm);
       display: flex;
       flex-direction: column;
-      gap: 13px;
+      gap: 12px;
+      min-width: 0;
+      width: 100%;
     }
 
     .sub-card {
       background: var(--surface-alt);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 13px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      min-width: 0;
+      width: 100%;
     }
 
     .card-head {
@@ -181,12 +219,20 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
+      min-width: 0;
     }
 
     .head-with-icon {
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
+      flex: 1 1 220px;
+    }
+
+    .head-with-icon > div {
+      min-width: 0;
+      flex: 1;
     }
 
     .head-icon {
@@ -205,8 +251,8 @@
     .head-icon.yellow { color: var(--yellow); background: var(--yellow-soft); border-color: rgba(250, 204, 21, 0.3); }
     .head-icon.blue { color: var(--blue); background: var(--blue-soft); border-color: rgba(56, 189, 248, 0.3); }
 
-    .card-title { margin: 0; font-size: 0.96rem; font-weight: 800; letter-spacing: -0.01em; }
-    .sub-text { margin: 2px 0 0; font-size: 0.76rem; color: var(--ink-muted); }
+    .card-title { margin: 0; font-size: 0.94rem; font-weight: 800; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+    .sub-text { margin: 2px 0 0; font-size: 0.74rem; color: var(--ink-muted); overflow-wrap: anywhere; }
 
     /* Buttons & Inputs */
     .btn {
@@ -225,6 +271,7 @@
       text-decoration: none;
       transition: transform 100ms ease, filter 120ms ease, border-color 120ms;
       user-select: none;
+      max-width: 100%;
     }
 
     .btn:active:not(:disabled) { transform: scale(0.97); }
@@ -233,6 +280,19 @@
     .btn-primary { background: var(--accent); color: var(--accent-ink); font-weight: 800; }
     .btn-secondary { background: var(--surface-alt); border-color: var(--border-strong); color: var(--ink); }
     .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(248, 113, 113, 0.3); }
+    .btn-cta {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 13px;
+      background: var(--yellow);
+      color: var(--yellow-ink);
+      font-weight: 800;
+      font-size: 0.9rem;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      box-shadow: var(--shadow-sm);
+      text-align: center;
+    }
 
     .input, .textarea {
       width: 100%;
@@ -263,35 +323,44 @@
     /* 4-Tab Navigation Bar with Icons */
     .tab-nav {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
       background: var(--surface);
       padding: 6px;
       border-radius: 15px;
       border: 1px solid var(--border);
       box-shadow: var(--shadow-sm);
+      width: 100%;
     }
 
     @media (min-width: 560px) {
-      .tab-nav { grid-template-columns: repeat(4, 1fr); }
+      .tab-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
 
     .tab-btn {
-      min-height: 42px;
+      min-height: 40px;
+      padding: 6px 8px;
       border: 1px solid transparent;
       border-radius: 10px;
       background: transparent;
       color: var(--ink-muted);
       font-family: inherit;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
+      gap: 6px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       transition: all 130ms ease;
     }
+
+    .tab-btn svg { flex-shrink: 0; }
+    .tab-btn span { overflow: hidden; text-overflow: ellipsis; }
 
     .tab-btn.active {
       background: var(--surface-alt);
@@ -307,6 +376,7 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
+      width: 100%;
     }
 
     @media (min-width: 540px) {
@@ -317,26 +387,35 @@
       background: var(--surface-alt);
       border: 1px solid var(--border);
       border-radius: 13px;
-      padding: 11px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
+      min-width: 0;
     }
 
     .stat-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 4px;
       color: var(--ink-muted);
+      min-width: 0;
     }
 
-    .stat-label { font-size: 0.7rem; font-weight: 600; color: var(--ink-muted); }
-    .stat-val { font-size: 1.18rem; font-weight: 800; color: var(--ink); }
+    .stat-top svg { flex-shrink: 0; }
+
+    .stat-label { font-size: 0.68rem; font-weight: 600; color: var(--ink-muted); overflow-wrap: anywhere; }
+    .stat-val { font-size: 1.04rem; font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
+    @media (min-width: 540px) {
+      .stat-box { padding: 11px; gap: 5px; }
+      .stat-label { font-size: 0.7rem; }
+      .stat-val { font-size: 1.18rem; }
+    }
     .stat-val.green { color: var(--accent-bright); }
     .stat-val.yellow { color: var(--yellow); }
     .stat-val.blue { color: var(--blue); }
-    .stat-sub { font-size: 0.66rem; color: var(--ink-soft); }
+    .stat-sub { font-size: 0.65rem; color: var(--ink-soft); overflow-wrap: anywhere; }
 
     /* Progress / Meter Bars */
     .meter-bar {
@@ -357,6 +436,111 @@
 
     .meter-fill.yellow { background: var(--yellow); }
     .meter-fill.blue { background: var(--blue); }
+    .meter-fill.danger { background: var(--danger); }
+
+    /* Cute Server Health Mascot & Auto-Cleanup Card */
+    .health-mascot-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: rgba(34, 197, 94, 0.08);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      min-width: 0;
+    }
+
+    .health-mascot-card.warn {
+      background: var(--yellow-soft);
+      border-color: rgba(250, 204, 21, 0.42);
+    }
+
+    .health-mascot-card.danger {
+      background: var(--danger-soft);
+      border-color: rgba(248, 113, 113, 0.45);
+    }
+
+    .mascot-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .heart-badge {
+      position: absolute;
+      right: -5px;
+      top: -5px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      animation: heartBeat 1.2s ease-in-out infinite;
+    }
+
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      35% { transform: scale(1.18); }
+      65% { transform: scale(0.96); }
+    }
+
+    .health-copy {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .health-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .health-desc {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .cleanup-status-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+
+    .cleanup-status-box.warn {
+      border-color: rgba(250, 204, 21, 0.45);
+      background: rgba(250, 204, 21, 0.08);
+      color: var(--ink);
+    }
+
+    .cleanup-status-box.danger {
+      border-color: rgba(248, 113, 113, 0.5);
+      background: rgba(248, 113, 113, 0.1);
+      color: var(--ink);
+    }
 
     /* Funnel / Conversion Bars */
     .funnel-grid {
@@ -366,7 +550,7 @@
     }
 
     @media (min-width: 560px) {
-      .funnel-grid { grid-template-columns: repeat(2, 1fr); }
+      .funnel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     .funnel-item {
@@ -377,20 +561,22 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      min-width: 0;
     }
 
     .funnel-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.76rem;
+      gap: 6px;
+      font-size: 0.75rem;
       font-weight: 700;
     }
 
     /* Live Event Feed */
     .filter-pills {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
     }
 
@@ -422,22 +608,25 @@
     }
 
     .event-row {
-      padding: 9px 11px;
+      padding: 9px 10px;
       border-radius: 11px;
       background: var(--surface-alt);
       border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      font-size: 0.78rem;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.76rem;
+      min-width: 0;
     }
 
     .event-left {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       min-width: 0;
+      flex: 1 1 180px;
     }
 
     .ev-badge {
@@ -453,7 +642,7 @@
       font-size: 0.75rem;
     }
 
-    .event-meta { font-size: 0.68rem; color: var(--ink-soft); white-space: nowrap; }
+    .event-meta { font-size: 0.67rem; color: var(--ink-soft); white-space: nowrap; }
 
     /* Custom Banner Dropzone & Instant Preview Card */
     .ad-upload-layout {
@@ -509,12 +698,14 @@
       justify-content: space-between;
       gap: 8px;
       min-height: 180px;
+      min-width: 0;
     }
 
     .ad-preview-frame {
       position: relative;
       width: 100%;
-      height: 140px;
+      min-height: 150px;
+      max-height: 360px;
       border-radius: 10px;
       background-color: #1A1A18;
       background-image:
@@ -533,9 +724,30 @@
 
     .ad-preview-img {
       width: 100%;
-      height: 100%;
+      height: auto;
+      max-height: 340px;
       object-fit: contain;
       display: block;
+    }
+
+    .ad-modal-img-wrap {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+    }
+
+    .ad-modal-img {
+      width: 100%;
+      height: auto;
+      max-height: 58dvh;
+      object-fit: contain;
+      display: block;
+      border-radius: 12px;
+      border: 1px solid var(--border);
     }
 
     .ad-preview-empty {
@@ -556,6 +768,7 @@
       gap: 8px;
       font-size: 0.72rem;
       color: var(--ink-muted);
+      flex-wrap: wrap;
     }
 
     /* Switches & Forms */
@@ -569,6 +782,12 @@
       background: var(--surface-alt);
       border: 1px solid var(--border);
       cursor: pointer;
+      min-width: 0;
+    }
+
+    .switch-row > div {
+      min-width: 0;
+      flex: 1;
     }
 
     .toggle-switch {
@@ -599,7 +818,7 @@
     .toggle-switch:checked { background: var(--accent); border-color: var(--accent); }
     .toggle-switch:checked::after { background: #FFFFFF; transform: translateX(20px); }
 
-    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .field-label {
       font-size: 0.77rem;
       font-weight: 700;
@@ -608,16 +827,18 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .form-grid-2 {
       display: grid;
       grid-template-columns: 1fr;
       gap: 10px;
+      min-width: 0;
     }
 
     @media (min-width: 540px) {
-      .form-grid-2 { grid-template-columns: 1fr 1fr; }
+      .form-grid-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     }
 
     /* Admin Gallery Moderation Grid */
@@ -625,6 +846,7 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 9px;
+      width: 100%;
     }
 
     @media (min-width: 540px) {
@@ -640,6 +862,7 @@
       flex-direction: column;
       gap: 6px;
       font-size: 0.72rem;
+      min-width: 0;
     }
 
     .g-thumb-wrap {
@@ -665,21 +888,27 @@
     }
 
     /* Report Table & Hourly Bars */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
     .report-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
     }
 
     .report-table th, .report-table td {
-      padding: 8px 10px;
+      padding: 8px 6px;
       border-bottom: 1px solid var(--border);
       text-align: left;
+      overflow-wrap: anywhere;
     }
 
     .report-table th {
       color: var(--ink-soft);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
@@ -687,12 +916,14 @@
     .hourly-bars {
       display: flex;
       align-items: flex-end;
-      gap: 6px;
+      gap: 5px;
       height: 110px;
-      padding: 12px 10px 6px;
+      padding: 12px 8px 6px;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 12px;
+      overflow-x: auto;
+      width: 100%;
     }
 
     .h-col {
@@ -732,17 +963,20 @@
       position: fixed;
       inset: 0;
       z-index: 70;
-      background: rgba(0, 0, 0, 0.76);
-      backdrop-filter: blur(4px);
+      background: rgba(12, 12, 11, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
 
     .modal-card {
       width: 100%;
-      max-width: 390px;
+      max-width: 440px;
+      max-height: 92dvh;
+      overflow-y: auto;
       background: var(--surface);
       border: 1px solid var(--border-strong);
       border-radius: 20px;
@@ -774,6 +1008,8 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 95;
+      max-width: calc(100vw - 24px);
+      text-align: center;
       background: var(--accent);
       color: var(--accent-ink);
       padding: 10px 16px;
@@ -793,14 +1029,13 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a href="/admin" class="brand">
-        <img src="/icon.svg" alt="" width="30" height="30" style="border-radius:9px" />
-        <div class="brand-title">
-          <span>StikSound</span>
+        <img src="/icon.svg" alt="" width="32" height="32" style="border-radius:9px;flex-shrink:0" />
+        <div class="brand-stack">
+          <span class="brand-title">StikSound</span>
           <span class="badge-admin">ADMIN PANEL</span>
         </div>
       </a>
       <div class="top-actions">
-        <span class="live-pill hidden" id="live-badge"><span class="live-dot"></span>REALTIME</span>
         <a href="/" class="btn btn-sm btn-secondary">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           <span>Lihat Web</span>
@@ -864,14 +1099,47 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
             </div>
             <div>
-              <h2 class="card-title">Kesehatan VPS &amp; Resource Server</h2>
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+                <h2 class="card-title">Kesehatan VPS &amp; Resource Server</h2>
+                <span class="live-pill hidden" id="live-badge"><span class="live-dot"></span>REALTIME</span>
+              </div>
               <p class="sub-text mono" id="vps-host-info">Memuat info server...</p>
             </div>
           </div>
-          <button type="button" class="btn btn-sm btn-secondary" id="btn-refresh-now">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-            <span>Refresh</span>
-          </button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-cleanup-now">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              <span>Bersihkan Lama</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-refresh-now">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Cute Health Mascot & Heart Indicator -->
+        <div class="health-mascot-card" id="vps-health-card">
+          <div class="mascot-avatar" id="vps-mascot-avatar" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 36 36" fill="none" id="vps-mascot-svg">
+              <rect x="4" y="8" width="28" height="22" rx="7" fill="#272724" stroke="#4ADE80" stroke-width="2"/>
+              <path d="M18 4V8" stroke="#4ADE80" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="18" cy="3.5" r="2" fill="#4ADE80"/>
+              <circle cx="13" cy="18" r="2.2" fill="#F4F4F0"/>
+              <circle cx="23" cy="18" r="2.2" fill="#F4F4F0"/>
+              <path d="M14 23.5C15.5 25.5 20.5 25.5 22 23.5" stroke="#4ADE80" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="heart-badge" id="vps-heart-badge">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="#4ADE80"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </span>
+          </div>
+          <div class="health-copy">
+            <div class="health-title">
+              <span id="vps-health-title">Server Sehat &amp; Ringan</span>
+              <span class="mono" style="font-size:0.68rem;color:var(--accent-bright)" id="vps-health-score">AMAN</span>
+            </div>
+            <div class="health-desc" id="vps-health-desc">Memori &amp; storage masih sangat lega. Batas aman VPS ≤ 80% RAM.</div>
+          </div>
         </div>
 
         <div class="stat-grid">
@@ -911,12 +1179,30 @@
 
         <div class="field-group">
           <div class="field-label">
-            <span>Pemakaian Memori RAM VPS Keseluruhan</span>
+            <span>Pemakaian Memori RAM VPS (Aman ≤ 80%)</span>
             <span class="mono" id="vps-sys-ram-label">0 / 0 MB (0%)</span>
           </div>
           <div class="meter-bar">
             <div class="meter-fill" id="vps-sys-ram-bar"></div>
           </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label">
+            <span>Kuota Storage Galeri &amp; Auto-Hapus</span>
+            <span class="mono" id="vps-storage-label">0 / 50 MB (0%)</span>
+          </div>
+          <div class="meter-bar">
+            <div class="meter-fill blue" id="vps-storage-bar"></div>
+          </div>
+        </div>
+
+        <div class="cleanup-status-box" id="vps-cleanup-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <strong style="color:var(--ink)" id="vps-cleanup-title">Proses Auto-Hapus Ramah Memori: Aktif</strong>
+            <span class="mono" style="font-size:0.68rem" id="vps-retention-rule">Maks 50 stiker • 50 MB • TTL 72j</span>
+          </div>
+          <span id="vps-cleanup-desc">Memantau stiker lama &amp; file yatim otomatis tiap 15 menit.</span>
         </div>
 
         <hr style="border:none;border-top:1px solid var(--border);margin:2px 0" />
@@ -1077,8 +1363,8 @@
             <input type="text" id="cfg-ad-title" class="input" maxlength="60" placeholder="Sponsor StikSound Lite" />
           </div>
           <div class="field-group">
-            <label class="field-label" for="cfg-ad-cta">Label Tombol Klik (CTA)</label>
-            <input type="text" id="cfg-ad-cta" class="input" maxlength="32" placeholder="Kunjungi Sponsor" />
+            <label class="field-label" for="cfg-ad-cta">Teks Tombol CTA Iklan (Bisa Diubah)</label>
+            <input type="text" id="cfg-ad-cta" class="input" maxlength="60" placeholder="Mau, Klaim Gratis Sekarang ✨" />
           </div>
         </div>
 
@@ -1186,41 +1472,45 @@
         <div class="form-grid-2">
           <div class="sub-card">
             <div class="field-label"><span>Rincian Format &amp; Galeri</span></div>
-            <table class="report-table">
-              <tbody>
-                <tr>
-                  <td>Proporsi Ekspor MP4 Bersuara</td>
-                  <td class="mono" style="text-align:right;font-weight:800;color:var(--accent-bright)" id="rep-mp4-share">100%</td>
-                </tr>
-                <tr>
-                  <td>Rata-rata Durasi Stiker Galeri</td>
-                  <td class="mono" style="text-align:right;font-weight:800" id="rep-avg-dur">0.0d</td>
-                </tr>
-                <tr>
-                  <td>Stiker Animasi/Video vs Statis</td>
-                  <td class="mono" style="text-align:right;font-weight:800" id="rep-anim-ratio">0 / 0</td>
-                </tr>
-                <tr>
-                  <td>Stiker Dihapus (Moderasi)</td>
-                  <td class="mono" style="text-align:right;font-weight:800;color:var(--danger)" id="rep-deletes">0</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll">
+              <table class="report-table">
+                <tbody>
+                  <tr>
+                    <td>Proporsi Ekspor MP4 Bersuara</td>
+                    <td class="mono" style="text-align:right;font-weight:800;color:var(--accent-bright)" id="rep-mp4-share">100%</td>
+                  </tr>
+                  <tr>
+                    <td>Rata-rata Durasi Stiker Galeri</td>
+                    <td class="mono" style="text-align:right;font-weight:800" id="rep-avg-dur">0.0d</td>
+                  </tr>
+                  <tr>
+                    <td>Stiker Animasi/Video vs Statis</td>
+                    <td class="mono" style="text-align:right;font-weight:800" id="rep-anim-ratio">0 / 0</td>
+                  </tr>
+                  <tr>
+                    <td>Stiker Dihapus (Moderasi)</td>
+                    <td class="mono" style="text-align:right;font-weight:800;color:var(--danger)" id="rep-deletes">0</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div class="sub-card">
             <div class="field-label"><span>Top Kontributor Galeri Aktif</span></div>
-            <table class="report-table">
-              <thead>
-                <tr>
-                  <th>Nama Pembuat</th>
-                  <th style="text-align:right">Stiker</th>
-                </tr>
-              </thead>
-              <tbody id="rep-top-creators">
-                <tr><td colspan="2" class="sub-text">Belum ada data kontributor.</td></tr>
-              </tbody>
-            </table>
+            <div class="table-scroll">
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th>Nama Pembuat</th>
+                    <th style="text-align:right">Stiker</th>
+                  </tr>
+                </thead>
+                <tbody id="rep-top-creators">
+                  <tr><td colspan="2" class="sub-text">Belum ada data kontributor.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -1244,7 +1534,27 @@
             <span>Batas Maksimal Stiker di Galeri "Baru Saja Dibuat"</span>
             <span class="mono" style="color:var(--accent-bright)" id="val-gallery-max">50 stiker</span>
           </div>
-          <input type="range" id="cfg-gallery-max" min="10" max="100" step="5" value="50" />
+          <input type="range" id="cfg-gallery-max" min="5" max="100" step="5" value="50" />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="sub-card">
+            <div class="field-label">
+              <span>Auto-Hapus Stiker Lama (TTL)</span>
+              <span class="mono" style="color:var(--yellow)" id="val-gallery-ttl">72 jam (3 hari)</span>
+            </div>
+            <input type="range" id="cfg-gallery-ttl" min="0" max="168" step="6" value="72" />
+            <div class="sub-text">Stiker lebih tua dari batas waktu otomatis dihapus agar VPS tetap ringan.</div>
+          </div>
+
+          <div class="sub-card">
+            <div class="field-label">
+              <span>Batas Storage Galeri VPS</span>
+              <span class="mono" style="color:var(--blue)" id="val-gallery-mb">50 MB</span>
+            </div>
+            <input type="range" id="cfg-gallery-mb" min="10" max="200" step="5" value="50" />
+            <div class="sub-text">Jika ukuran melebihi batas, stiker terlama otomatis dihapus lebih dulu.</div>
+          </div>
         </div>
 
         <label class="switch-row">
@@ -1309,12 +1619,29 @@
       <div class="timer-track">
         <div class="timer-fill" id="test-ad-bar"></div>
       </div>
-      <div class="ad-preview-frame" id="test-ad-img-wrap" style="height:175px">
-        <img id="test-ad-img" class="ad-preview-img" alt="Sponsor Banner" />
+      <div class="ad-modal-img-wrap" id="test-ad-img-wrap">
+        <img id="test-ad-img" class="ad-modal-img" alt="Sponsor Banner" />
       </div>
       <p class="sub-text" id="test-ad-text" style="font-size:0.86rem;color:var(--ink);margin:0"></p>
-      <a id="test-ad-cta" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-secondary hidden">Lihat Sponsor</a>
+      <a id="test-ad-cta" href="#" target="_blank" rel="noopener" class="btn btn-cta hidden">Mau, Klaim Gratis Sekarang ✨</a>
       <button type="button" class="btn btn-primary" id="btn-test-ad-done" disabled>Menyiapkan Ekspor... (7d)</button>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Statistics Modal -->
+  <div class="modal-backdrop hidden" id="modal-confirm-reset" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="modal-card" style="max-width:360px">
+      <div class="card-head" style="align-items:center">
+        <strong id="reset-modal-title" style="color:var(--danger)">Reset Semua Statistik?</strong>
+        <button type="button" class="btn btn-sm btn-secondary" id="btn-close-reset" aria-label="Tutup">✕</button>
+      </div>
+      <p class="sub-text" style="font-size:0.84rem;color:var(--ink-muted);margin:0">
+        Tindakan ini akan mengosongkan seluruh hitungan kunjungan, upload, ekspor, klik iklan, grafik per jam, dan log aktivitas pengunjung. Tindakan tidak dapat dibatalkan.
+      </p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+        <button type="button" class="btn btn-sm btn-secondary" id="btn-cancel-reset">Batal</button>
+        <button type="button" class="btn btn-sm btn-danger" id="btn-confirm-reset">Ya, Reset Statistik</button>
+      </div>
     </div>
   </div>
 
@@ -1547,6 +1874,14 @@
 
       // VPS Metrics
       const v = data.vps;
+      const cfg = data.config || {};
+      const maxStorageMb = Number(cfg.galleryMaxStorageMb) || 50;
+      const maxItems = Number(cfg.galleryMaxItems) || 50;
+      const ttlHours = Number(cfg.galleryTtlHours ?? 72);
+      const usedStorageMb = Math.round((v.uploadsSizeKb / 1024) * 10) / 10;
+      const storagePct = Math.min(100, Math.round((usedStorageMb / Math.max(1, maxStorageMb)) * 100));
+      const ramPct = Number(v.sysRamPct) || 0;
+
       document.getElementById('vps-host-info').textContent = `${v.hostname} • ${v.platform} • Node ${v.nodeVersion}`;
       document.getElementById('vps-app-ram').textContent = `${v.processRamMb} MB`;
       document.getElementById('vps-heap-ram').textContent = `Heap: ${v.heapUsedMb} MB`;
@@ -1556,8 +1891,79 @@
       document.getElementById('vps-disk-files').textContent = `${v.uploadsCount} file aktif`;
       document.getElementById('vps-uptime').textContent = fmtDuration(v.appUptimeSec);
       document.getElementById('vps-os-uptime').textContent = `OS: ${fmtDuration(v.osUptimeSec)}`;
-      document.getElementById('vps-sys-ram-label').textContent = `${v.sysUsedRamMb} / ${v.sysTotalRamMb} MB (${v.sysRamPct}%)`;
-      document.getElementById('vps-sys-ram-bar').style.width = `${Math.min(100, v.sysRamPct)}%`;
+      document.getElementById('vps-sys-ram-label').textContent = `${v.sysUsedRamMb} / ${v.sysTotalRamMb} MB (${ramPct}%)`;
+      const ramBarEl = document.getElementById('vps-sys-ram-bar');
+      ramBarEl.style.width = `${Math.min(100, ramPct)}%`;
+      ramBarEl.className = `meter-fill ${ramPct >= 85 ? 'danger' : ramPct >= 70 ? 'yellow' : ''}`;
+
+      document.getElementById('vps-storage-label').textContent = `${usedStorageMb} / ${maxStorageMb} MB (${storagePct}%)`;
+      const stBarEl = document.getElementById('vps-storage-bar');
+      stBarEl.style.width = `${storagePct}%`;
+      stBarEl.className = `meter-fill ${storagePct >= 90 ? 'danger' : storagePct >= 75 ? 'yellow' : 'blue'}`;
+
+      // Mascot & Heart Server Health Status
+      const healthCard = document.getElementById('vps-health-card');
+      const healthTitle = document.getElementById('vps-health-title');
+      const healthScore = document.getElementById('vps-health-score');
+      const healthDesc = document.getElementById('vps-health-desc');
+      const mascotSvg = document.getElementById('vps-mascot-svg');
+      const heartBadge = document.getElementById('vps-heart-badge');
+      const cleanupBox = document.getElementById('vps-cleanup-box');
+      const cleanupTitle = document.getElementById('vps-cleanup-title');
+      const cleanupDesc = document.getElementById('vps-cleanup-desc');
+      const retentionRule = document.getElementById('vps-retention-rule');
+
+      const ttlLabel = ttlHours > 0 ? `TTL ${ttlHours}j` : 'TTL Off';
+      retentionRule.textContent = `Maks ${maxItems} stiker • ${maxStorageMb} MB • ${ttlLabel}`;
+
+      const isDanger = ramPct >= 85 || storagePct >= 90;
+      const isWarn = !isDanger && (ramPct >= 70 || storagePct >= 75);
+      healthCard.className = `health-mascot-card${isDanger ? ' danger' : isWarn ? ' warn' : ''}`;
+      cleanupBox.className = `cleanup-status-box${isDanger ? ' danger' : isWarn ? ' warn' : ''}`;
+
+      const accentHex = isDanger ? '#F87171' : isWarn ? '#FACC15' : '#4ADE80';
+      const mouthPath = isDanger
+        ? 'M14 25C16 22.5 20 22.5 22 25'
+        : isWarn
+          ? 'M14 24H22'
+          : 'M14 23.5C15.5 25.5 20.5 25.5 22 23.5';
+      mascotSvg.innerHTML = `
+        <rect x="4" y="8" width="28" height="22" rx="7" fill="#272724" stroke="${accentHex}" stroke-width="2"/>
+        <path d="M18 4V8" stroke="${accentHex}" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="18" cy="3.5" r="2" fill="${accentHex}"/>
+        <circle cx="13" cy="18" r="2.2" fill="#F4F4F0"/>
+        <circle cx="23" cy="18" r="2.2" fill="#F4F4F0"/>
+        <path d="${mouthPath}" stroke="${accentHex}" stroke-width="2" stroke-linecap="round"/>
+      `;
+      heartBadge.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="${accentHex}"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+      healthScore.style.color = accentHex;
+
+      const safeRamMb = Math.round(v.sysTotalRamMb * 0.8);
+      if (isDanger) {
+        healthTitle.textContent = 'Peringatan: Memori / Storage Hampir Penuh!';
+        healthScore.textContent = 'KRITIS';
+        healthDesc.textContent = `RAM (${ramPct}%) atau Storage (${storagePct}%) mendekati batas! Proses auto-hapus memprioritaskan pemangkasan stiker lama.`;
+        cleanupTitle.textContent = 'Proses Pembersihan Prioritas Sedang Berjalan';
+      } else if (isWarn) {
+        healthTitle.textContent = 'Server Mulai Padat • Mendekati Batas';
+        healthScore.textContent = 'WASPADA';
+        healthDesc.textContent = `RAM ${ramPct}% (aman ≤ ${safeRamMb} MB) • Storage ${storagePct}%. Auto-hapus akan memangkas file lama saat kuota penuh.`;
+        cleanupTitle.textContent = 'Siaga Auto-Hapus: Ruang Mulai Terisi';
+      } else {
+        healthTitle.textContent = 'Server Sehat & Ringan';
+        healthScore.textContent = 'AMAN';
+        healthDesc.textContent = `RAM ${ramPct}% (batas aman ≤ ${safeRamMb} MB / 80%) & Storage ${storagePct}%. Performa optimal.`;
+        cleanupTitle.textContent = 'Proses Auto-Hapus Ramah Memori: Aktif';
+      }
+
+      const lp = data.lastPrune;
+      if (lp && lp.ranAt) {
+        const deletedTotal = (lp.removedItems || 0) + (lp.removedOrphans || 0);
+        const freedText = lp.freedBytes > 0 ? ` (${fmtBytes(lp.freedBytes)} dibebaskan)` : '';
+        cleanupDesc.textContent = deletedTotal > 0
+          ? `Pengecekan terakhir ${fmtAgo(lp.ranAt)} (${lp.reason}): menghapus ${lp.removedItems || 0} stiker lama & ${lp.removedOrphans || 0} file yatim${freedText}.`
+          : `Pengecekan terakhir ${fmtAgo(lp.ranAt)} (${lp.reason}): semua bersih, tidak ada file berlebih. Siklus otomatis berjalan tiap 15 menit.`;
+      }
 
       // Realtime Counters
       const r = data.realtime;
@@ -1655,8 +2061,20 @@
           );
         }
 
+        function fmtTtl(h) {
+          const n = Number(h) || 0;
+          if (n <= 0) return 'Nonaktif';
+          return n >= 24 && n % 24 === 0 ? `${n} jam (${n / 24} hari)` : `${n} jam`;
+        }
+
         document.getElementById('cfg-gallery-max').value = currentCfg.galleryMaxItems || 50;
         document.getElementById('val-gallery-max').textContent = `${currentCfg.galleryMaxItems || 50} stiker`;
+        const ttlHours = currentCfg.galleryTtlHours ?? 72;
+        document.getElementById('cfg-gallery-ttl').value = ttlHours;
+        document.getElementById('val-gallery-ttl').textContent = fmtTtl(ttlHours);
+        const maxMb = currentCfg.galleryMaxStorageMb ?? 50;
+        document.getElementById('cfg-gallery-mb').value = maxMb;
+        document.getElementById('val-gallery-mb').textContent = `${maxMb} MB`;
         document.getElementById('cfg-allow-delete').checked = Boolean(currentCfg.allowPublicDelete);
         document.getElementById('cfg-default-publish').checked = Boolean(currentCfg.defaultPublishOn);
         document.getElementById('cfg-show-donate').checked = Boolean(currentCfg.showDonateButton);
@@ -1708,10 +2126,56 @@
       toast('Data diperbarui');
     });
 
-    document.getElementById('btn-reset-stats').addEventListener('click', async () => {
-      await fetch('/api/admin/reset-stats', { method: 'POST' });
-      toast('Statistik berhasil di-reset');
-      fetchOverview(false);
+    document.getElementById('btn-cleanup-now').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-cleanup-now');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/admin/cleanup', { method: 'POST' });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok) {
+          toast(`Pembersihan selesai: ${d.removedItems || 0} stiker, ${d.removedOrphans || 0} file lama (${fmtBytes(d.freedBytes || 0)})`);
+          fetchOverview(false);
+        } else {
+          toast(d.error || 'Gagal membersihkan galeri', true);
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    const resetModal = document.getElementById('modal-confirm-reset');
+    const btnConfirmReset = document.getElementById('btn-confirm-reset');
+
+    function closeResetModal() {
+      resetModal.classList.add('hidden');
+    }
+
+    document.getElementById('btn-reset-stats').addEventListener('click', () => {
+      resetModal.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-reset').addEventListener('click', closeResetModal);
+    document.getElementById('btn-cancel-reset').addEventListener('click', closeResetModal);
+    resetModal.addEventListener('click', (e) => {
+      if (e.target === resetModal) closeResetModal();
+    });
+
+    btnConfirmReset.addEventListener('click', async () => {
+      btnConfirmReset.disabled = true;
+      btnConfirmReset.textContent = 'Mereset...';
+      try {
+        const res = await fetch('/api/admin/reset-stats', { method: 'POST' });
+        if (res.ok) {
+          closeResetModal();
+          toast('Statistik berhasil di-reset');
+          fetchOverview(false);
+        } else {
+          toast('Gagal me-reset statistik', true);
+        }
+      } finally {
+        btnConfirmReset.disabled = false;
+        btnConfirmReset.textContent = 'Ya, Reset Statistik';
+      }
     });
 
     // Event Filter Pills
@@ -1741,6 +2205,16 @@
 
     document.getElementById('cfg-gallery-max').addEventListener('input', (e) => {
       document.getElementById('val-gallery-max').textContent = `${e.target.value} stiker`;
+    });
+
+    document.getElementById('cfg-gallery-ttl').addEventListener('input', (e) => {
+      const n = Number(e.target.value) || 0;
+      document.getElementById('val-gallery-ttl').textContent =
+        n <= 0 ? 'Nonaktif' : n >= 24 && n % 24 === 0 ? `${n} jam (${n / 24} hari)` : `${n} jam`;
+    });
+
+    document.getElementById('cfg-gallery-mb').addEventListener('input', (e) => {
+      document.getElementById('val-gallery-mb').textContent = `${e.target.value} MB`;
     });
 
     // ---------- Instant Ad Image Preview + Auto Upload ----------
@@ -1854,6 +2328,8 @@
     document.getElementById('btn-save-features').addEventListener('click', async () => {
       const payload = {
         galleryMaxItems: Number(document.getElementById('cfg-gallery-max').value),
+        galleryTtlHours: Number(document.getElementById('cfg-gallery-ttl').value),
+        galleryMaxStorageMb: Number(document.getElementById('cfg-gallery-mb').value),
         allowPublicDelete: document.getElementById('cfg-allow-delete').checked,
         defaultPublishOn: document.getElementById('cfg-default-publish').checked,
         showDonateButton: document.getElementById('cfg-show-donate').checked,
@@ -1866,8 +2342,10 @@
         body: JSON.stringify(payload)
       });
       if (res.ok) {
+        const d = await res.json().catch(() => ({}));
         document.getElementById('cfg-new-pass').value = '';
-        toast('Kontrol fitur berhasil disimpan!');
+        const pruned = d.pruneResult?.removedItems || 0;
+        toast(pruned > 0 ? `Fitur disimpan & ${pruned} stiker lama dibersihkan!` : 'Kontrol fitur berhasil disimpan!');
         fetchOverview(true);
       }
     });
@@ -1941,7 +2419,7 @@
       const linkVal = document.getElementById('cfg-ad-link').value.trim();
       if (linkVal) {
         ctaEl.href = linkVal;
-        ctaEl.textContent = document.getElementById('cfg-ad-cta').value || 'Lihat Sponsor';
+        ctaEl.textContent = document.getElementById('cfg-ad-cta').value.trim() || 'Mau, Klaim Gratis Sekarang ✨';
         ctaEl.classList.remove('hidden');
       } else {
         ctaEl.classList.add('hidden');

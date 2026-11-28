@@ -5,6 +5,8 @@ import crypto from 'node:crypto';
 
 const DEFAULT_CONFIG = {
   galleryMaxItems: 50,
+  galleryTtlHours: 72,
+  galleryMaxStorageMb: 50,
   allowPublicDelete: true,
   defaultPublishOn: true,
   showDonateButton: true,
@@ -16,7 +18,7 @@ const DEFAULT_CONFIG = {
   adText: 'Tunggu sebentar, stiker bersuaramu sedang disiapkan untuk diunduh...',
   adImageUrl: '',
   adLinkUrl: '',
-  adCtaText: 'Lihat Sponsor'
+  adCtaText: 'Mau, Klaim Gratis Sekarang ✨'
 };
 
 const EVENT_LABELS = {
@@ -200,7 +202,18 @@ export class AdminService {
   async updateConfig(patch = {}) {
     if (patch.galleryMaxItems !== undefined) {
       const n = Number(patch.galleryMaxItems);
-      if (Number.isFinite(n)) this.config.galleryMaxItems = Math.max(10, Math.min(100, Math.round(n)));
+      if (Number.isFinite(n)) this.config.galleryMaxItems = Math.max(5, Math.min(100, Math.round(n)));
+    }
+    if (patch.galleryTtlHours !== undefined) {
+      const h = Number(patch.galleryTtlHours);
+      if (Number.isFinite(h)) {
+        const clamped = Math.max(0, Math.min(168, Math.round(h)));
+        this.config.galleryTtlHours = clamped > 0 && clamped < 6 ? 6 : clamped;
+      }
+    }
+    if (patch.galleryMaxStorageMb !== undefined) {
+      const mb = Number(patch.galleryMaxStorageMb);
+      if (Number.isFinite(mb)) this.config.galleryMaxStorageMb = Math.max(10, Math.min(200, Math.round(mb)));
     }
     if (typeof patch.allowPublicDelete === 'boolean') this.config.allowPublicDelete = patch.allowPublicDelete;
     if (typeof patch.defaultPublishOn === 'boolean') this.config.defaultPublishOn = patch.defaultPublishOn;
@@ -227,7 +240,7 @@ export class AdminService {
       this.config.adLinkUrl = /^https?:\/\//i.test(link) ? link : '';
     }
     if (typeof patch.adCtaText === 'string') {
-      this.config.adCtaText = patch.adCtaText.replace(/<[^>]*>/g, '').trim().slice(0, 32) || 'Lihat Info';
+      this.config.adCtaText = patch.adCtaText.replace(/<[^>]*>/g, '').trim().slice(0, 60) || 'Mau, Klaim Gratis Sekarang ✨';
     }
     if (typeof patch.newPassword === 'string' && patch.newPassword.trim().length >= 6) {
       const salt = crypto.randomBytes(16).toString('hex');

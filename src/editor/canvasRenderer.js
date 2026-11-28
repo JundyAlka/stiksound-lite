@@ -143,17 +143,21 @@ export class StickerRenderer {
       drawable = getAnimatedFrameAt(visual.frames, visual.durationSec, mapped);
     } else if (visual.type === 'video') {
       const vid = visual.videoEl;
-      if (vid && vid.readyState >= 2 && vid.videoWidth > 0) {
+      const vidReady = Boolean(vid && !vid.seeking && vid.readyState >= 2 && vid.videoWidth > 0);
+      if (vidReady) {
         drawable = vid;
-        if (visual.posterCtx && visual.posterCanvas) {
+        if (visual.posterCtx && visual.posterCanvas && (!visual.hasPosterFrame || !vid.paused)) {
           try {
             visual.posterCtx.clearRect(0, 0, visual.posterCanvas.width, visual.posterCanvas.height);
             visual.posterCtx.drawImage(vid, 0, 0, visual.posterCanvas.width, visual.posterCanvas.height);
+            visual.hasPosterFrame = true;
           } catch {
             // ignore snapshot update
           }
         }
-      } else if (visual.posterCanvas) {
+      } else if (visual.hasPosterFrame && visual.posterCanvas) {
+        drawable = visual.posterCanvas;
+      } else if (visual.posterCanvas && (!vid || vid.readyState < 2)) {
         drawable = visual.posterCanvas;
       } else {
         drawable = vid;

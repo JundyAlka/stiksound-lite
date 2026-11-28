@@ -260,7 +260,7 @@ let siteConfig = {
   adText: 'Tunggu sebentar, stiker bersuaramu sedang disiapkan untuk diunduh...',
   adImageUrl: '',
   adLinkUrl: '',
-  adCtaText: 'Lihat Sponsor'
+  adCtaText: 'Mau, Klaim Gratis Sekarang ✨'
 };
 
 function trackEvent(type, detail = '') {
@@ -453,6 +453,8 @@ function refreshWaveformData() {
     buf.duration,
     Math.max(state.audioCfg.trimStart + 0.2, Math.min(state.audioCfg.trimEnd, state.audioCfg.trimStart + maxSpan))
   );
+  // Unhide #waveform-stage BEFORE drawing so getBoundingClientRect() has real visible dimensions
+  syncAudioLabels();
   const peaks = audioEngine.computePeaks(buf, 140);
   waveformTrimmer.setData({
     peaks,
@@ -461,7 +463,7 @@ function refreshWaveformData() {
     trimEnd: state.audioCfg.trimEnd,
     maxDuration: maxSpan
   });
-  syncAudioLabels();
+  requestAnimationFrame(() => waveformTrimmer.draw());
 }
 
 function refreshClipTrimmerData() {
@@ -630,6 +632,7 @@ async function handleAudioUpload(file) {
   }
 
   try {
+    audioEngine.ensureContext();
     await new Promise((r) => setTimeout(r, 25));
     const buffer = await audioEngine.decodeFile(file);
     state.audioCfg.customBuffer = buffer;
@@ -648,17 +651,30 @@ async function handleAudioUpload(file) {
     syncVideoAudioButtons();
     refreshWaveformData();
 
-    // Ensure visual preview stays visible immediately after audio upload (even when paused)
+    // Ensure visual preview & thumbnail stay visible immediately after audio upload (even when paused)
     if (state.visual) {
       if (state.visual.type === 'video' && state.visual.videoEl && !player.playing) {
         const vid = state.visual.videoEl;
         const targetT = renderer.mapVisualTime(state.visual, state.visualCfg, player.currentTime || 0);
-        if (vid.readyState < 2) {
-          try {
-            vid.currentTime = Math.min(Math.max(0.01, targetT), Math.max(0, (vid.duration || 1) - 0.02));
-          } catch {
-            // ignore seek error
-          }
+        if (vid.readyState < 2 || !state.visual.hasPosterFrame) {
+          await new Promise((resolve) => {
+            let settled = false;
+            const fin = () => {
+              if (settled) return;
+              settled = true;
+              vid.removeEventListener('seeked', onSeeked);
+              clearTimeout(timer);
+              resolve();
+            };
+            const onSeeked = () => requestAnimationFrame(fin);
+            const timer = setTimeout(fin, 600);
+            vid.addEventListener('seeked', onSeeked);
+            try {
+              vid.currentTime = Math.min(Math.max(0.01, targetT), Math.max(0, (vid.duration || 1) - 0.02));
+            } catch {
+              fin();
+            }
+          });
         }
       }
       redrawPreview();
@@ -667,9 +683,13 @@ async function handleAudioUpload(file) {
 
     trackEvent('upload_audio', kind);
     showToast(
-      isVideoContainer ? 'Suara berhasil diekstrak dari video MP4!' : 'Suara berhasil dimuat!',
+      isVideoContainer
+        ? (state.visual
+            ? 'Suara berhasil diekstrak dari video MP4!'
+            : 'Suara dari video siap! Pilih media di atas untuk visual stiker.')
+        : 'Suara berhasil dimuat!',
       'success',
-      2200
+      2400
     );
   } catch {
     showToast('Audio tidak dapat didekode oleh browser.', 'error');
@@ -1645,7 +1665,7 @@ async function runPreExportAdGate() {
 
   if (cfg.adLinkUrl) {
     adCtaLinkEl.href = cfg.adLinkUrl;
-    adCtaLinkEl.textContent = cfg.adCtaText || 'Lihat Sponsor';
+    adCtaLinkEl.textContent = cfg.adCtaText || 'Mau, Klaim Gratis Sekarang ✨';
     adCtaLinkEl.classList.remove('hidden');
   } else {
     adCtaLinkEl.classList.add('hidden');

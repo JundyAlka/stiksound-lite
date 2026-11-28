@@ -147,37 +147,101 @@ export async function loadVisualFile(file, kind, tracker, tryDecodeAudio) {
 
     const durationSec = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 5.0;
 
-    // Seek to first visible frame and cache a posterCanvas so preview never turns blank
-    await new Promise((resolve) => {
-      let settled = false;
-      const done = () => {
-        if (settled) return;
-        settled = true;
-        video.removeEventListener('seeked', done);
-        clearTimeout(timer);
-        resolve();
-      };
-      const timer = setTimeout(done, 250);
-      video.addEventListener('seeked', done);
-      try {
-        video.currentTime = Math.min(0.01, Math.max(0, durationSec - 0.01));
-      } catch {
-        done();
-      }
-    });
+    const waitSeekedAndFrame = (targetSec, timeoutMs = 1200) =>
+      new Promise((resolve) => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          video.removeEventListener('seeked', onSeeked);
+          clearTimeout(timer);
+          resolve();
+        };
+        const onSeeked = () => {
+          if (typeof video.requestVideoFrameCallback === 'function') {
+            let rvfcDone = false;
+            const cap = setTimeout(() => {
+              if (!rvfcDone) {
+                rvfcDone = true;
+                finish();
+              }
+            }, 120);
+            video.requestVideoFrameCallback(() => {
+              if (!rvfcDone) {
+                rvfcDone = true;
+                clearTimeout(cap);
+                finish();
+              }
+            });
+          } else {
+            requestAnimationFrame(() => finish());
+          }
+        };
+        const timer = setTimeout(finish, timeoutMs);
+        video.addEventListener('seeked', onSeeked);
+        try {
+          video.currentTime = Math.min(targetSec, Math.max(0, durationSec - 0.01));
+        } catch {
+          finish();
+        }
+      });
+
+    await waitSeekedAndFrame(Math.min(0.05, Math.max(0, durationSec - 0.01)));
 
     const vw = video.videoWidth || 512;
     const vh = video.videoHeight || 512;
     const posterCanvas = document.createElement('canvas');
     posterCanvas.width = vw;
     posterCanvas.height = vh;
-    const posterCtx = posterCanvas.getContext('2d');
-    try {
-      if (video.readyState >= 2) {
+    const posterCtx = posterCanvas.getContext('2d', { willReadFrequently: true });
+
+    const capturePoster = () => {
+      if (video.readyState < 2 || video.videoWidth <= 0) return false;
+      try {
+        posterCtx.clearRect(0, 0, vw, vh);
         posterCtx.drawImage(video, 0, 0, vw, vh);
+        // Sample center & corners to confirm the decoder actually painted non-empty pixels
+        const sample = posterCtx.getImageData(
+          Math.floor(vw * 0.25),
+          Math.floor(vh * 0.25),
+          Math.max(1, Math.floor(vw * 0.5)),
+          Math.max(1, Math.floor(vh * 0.5))
+        ).data;
+        for (let i = 3; i < sample.length; i += 64) {
+          if (sample[i] > 0) return true;
+        }
+      } catch {
+        // ignore snapshot error
       }
-    } catch {
-      // ignore initial snapshot error
+      return false;
+    };
+
+    let hasPosterFrame = capturePoster();
+    // On mobile Chrome/Safari, an unplayed <video> sometimes stays blank until play() primes the decoder
+    if (!hasPosterFrame) {
+      try {
+        video.muted = true;
+        await video.play();
+        await new Promise((resolve) => {
+          if (typeof video.requestVideoFrameCallback === 'function') {
+            const cap = setTimeout(resolve, 180);
+            video.requestVideoFrameCallback(() => {
+              clearTimeout(cap);
+              resolve();
+            });
+          } else {
+            setTimeout(resolve, 80);
+          }
+        });
+        video.pause();
+        hasPosterFrame = capturePoster();
+        await waitSeekedAndFrame(Math.min(0.01, Math.max(0, durationSec - 0.01)), 600);
+        if (!hasPosterFrame) {
+          hasPosterFrame = capturePoster();
+        }
+      } catch {
+        // ignore autoplay restriction
+      }
     }
 
     // Extract original audio buffer directly from video bytes (if present)
@@ -197,6 +261,7 @@ export async function loadVisualFile(file, kind, tracker, tryDecodeAudio) {
       videoEl: video,
       posterCanvas,
       posterCtx,
+      hasPosterFrame,
       srcUrl: url,
       extractedAudio,
       name: file.name || 'video-klip'

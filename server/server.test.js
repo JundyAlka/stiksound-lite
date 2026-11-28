@@ -267,3 +267,69 @@ test('Admin auth, live config, telemetry tracking, and VPS health overview work 
     await ctx.close();
   }
 });
+
+test('StickerStore.prune enforces TTL, storage cap, and removes orphan files', async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'stiksound-prune-'));
+  const dataDir = path.join(tmpDir, 'data');
+  const uploadsDir = path.join(tmpDir, 'uploads');
+  try {
+    const store = new StickerStore({ dataDir, uploadsDir, maxItems: 50 });
+    await store.init();
+
+    const oldId = 'aaaaaaaaaaaaaaaa';
+    const newId = 'bbbbbbbbbbbbbbbb';
+    const orphanName = 'cccccccccccccccc.mp4';
+
+    await fs.writeFile(path.join(uploadsDir, `${oldId}.mp4`), Buffer.alloc(1024));
+    await fs.writeFile(path.join(uploadsDir, `${oldId}.webp`), Buffer.alloc(256));
+    await fs.writeFile(path.join(uploadsDir, `${newId}.mp4`), Buffer.alloc(1024));
+    await fs.writeFile(path.join(uploadsDir, `${newId}.webp`), Buffer.alloc(256));
+    await fs.writeFile(path.join(uploadsDir, orphanName), Buffer.alloc(512));
+
+    const oldIso = new Date(Date.now() - 80 * 3600 * 1000).toISOString();
+    const newIso = new Date().toISOString();
+
+    await store.addItem({
+      id: oldId,
+      creator: 'Lama',
+      durationSec: 3,
+      isAnimated: true,
+      mimeType: 'video/mp4',
+      videoUrl: `/uploads/public/${oldId}.mp4`,
+      thumbUrl: `/uploads/public/${oldId}.webp`,
+      createdAt: oldIso
+    });
+    await store.addItem({
+      id: newId,
+      creator: 'Baru',
+      durationSec: 3,
+      isAnimated: true,
+      mimeType: 'video/mp4',
+      videoUrl: `/uploads/public/${newId}.mp4`,
+      thumbUrl: `/uploads/public/${newId}.webp`,
+      createdAt: newIso
+    });
+
+    const res = await store.prune({
+      maxItems: 50,
+      maxAgeHours: 72,
+      maxStorageBytes: 50 * 1024 * 1024,
+      minOrphanAgeMs: 0
+    });
+
+    assert.equal(res.removedItems, 1);
+    assert.equal(res.removedOrphans, 1);
+    assert.ok(res.freedBytes >= 1024 + 256 + 512);
+
+    const recent = await store.getRecent();
+    assert.equal(recent.length, 1);
+    assert.equal(recent[0].id, newId);
+
+    const remainingFiles = await fs.readdir(uploadsDir);
+    assert.equal(remainingFiles.includes(`${oldId}.mp4`), false);
+    assert.equal(remainingFiles.includes(orphanName), false);
+    assert.equal(remainingFiles.includes(`${newId}.mp4`), true);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});

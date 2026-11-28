@@ -138,6 +138,45 @@ export async function createAppServer(opts = {}) {
   });
   await store.init();
 
+  const getProtectedFiles = () => {
+    const adUrl = admin.config.adImageUrl;
+    if (typeof adUrl === 'string' && adUrl.startsWith('/uploads/public/')) {
+      return [path.basename(adUrl)];
+    }
+    return [];
+  };
+
+  let lastPruneInfo = {
+    ranAt: null,
+    removedItems: 0,
+    removedOrphans: 0,
+    freedBytes: 0,
+    reason: 'Belum berjalan'
+  };
+
+  const runPrune = async (minOrphanAgeMs = 5 * 60 * 1000, reason = 'otomatis') => {
+    const result = await store.prune({
+      maxItems: opts.maxItems || admin.config.galleryMaxItems || 50,
+      maxAgeHours: opts.maxAgeHours ?? admin.config.galleryTtlHours ?? 72,
+      maxStorageBytes: (opts.maxStorageMb ?? admin.config.galleryMaxStorageMb ?? 50) * 1024 * 1024,
+      protectedFiles: getProtectedFiles(),
+      minOrphanAgeMs
+    });
+    lastPruneInfo = {
+      ranAt: new Date().toISOString(),
+      ...result,
+      reason
+    };
+    return result;
+  };
+
+  await runPrune(5 * 60 * 1000, 'startup').catch(() => {});
+
+  const cleanupInterval = setInterval(() => {
+    runPrune(5 * 60 * 1000, 'jadwal-15m').catch(() => {});
+  }, 15 * 60 * 1000);
+  cleanupInterval.unref?.();
+
   const checkRateLimit = createRateLimiter({
     max: rateLimitMax,
     windowMs: 10 * 60 * 1000
@@ -242,6 +281,7 @@ export async function createAppServer(opts = {}) {
               },
               report: admin.getAnalyticsReport(gallery),
               config: admin.getPublicConfig(),
+              lastPrune: lastPruneInfo,
               gallery
             },
             { 'Cache-Control': 'no-store' }
@@ -258,7 +298,13 @@ export async function createAppServer(opts = {}) {
           }
           const updated = await admin.updateConfig(patch);
           store.maxItems = updated.galleryMaxItems;
-          return sendJson(res, 200, { ok: true, config: updated });
+          const pruneResult = await runPrune(5 * 60 * 1000, 'simpan-setelan').catch(() => ({ removedItems: 0, removedOrphans: 0, freedBytes: 0 }));
+          return sendJson(res, 200, { ok: true, config: updated, pruneResult });
+        }
+
+        if (req.method === 'POST' && pathname === '/api/admin/cleanup') {
+          const pruneResult = await runPrune(0, 'manual-admin');
+          return sendJson(res, 200, { ok: true, ...pruneResult });
         }
 
         if (req.method === 'POST' && pathname === '/api/admin/reset-stats') {
@@ -300,11 +346,18 @@ export async function createAppServer(opts = {}) {
           if (kind !== 'png' && kind !== 'jpg' && kind !== 'webp') {
             return sendJson(res, 400, { error: 'Gambar iklan harus berformat PNG, JPG, atau WebP.' });
           }
+          const prevAdUrl = admin.config.adImageUrl;
           const tag = crypto.randomBytes(4).toString('hex');
           const fname = `sponsor-ad-${tag}.${kind}`;
           await fsp.writeFile(path.join(uploadsDir, fname), imgBuf);
           const url = `/uploads/public/${fname}`;
           const updated = await admin.updateConfig({ adImageUrl: url });
+          if (typeof prevAdUrl === 'string' && prevAdUrl.startsWith('/uploads/public/') && prevAdUrl !== url) {
+            const prevBase = path.basename(prevAdUrl);
+            if (/^sponsor-ad-[a-f0-9]{8}\.(png|jpg|webp)$/.test(prevBase)) {
+              fsp.unlink(path.join(uploadsDir, prevBase)).catch(() => {});
+            }
+          }
           return sendJson(res, 200, { ok: true, adImageUrl: url, config: updated });
         }
 
@@ -448,6 +501,7 @@ export async function createAppServer(opts = {}) {
         };
 
         await store.addItem(item);
+        runPrune(5 * 60 * 1000).catch(() => {});
         admin.trackEvent('publish', `${creator} (${durationSec}d)`, ip);
         return sendJson(res, 201, item);
       }
@@ -646,7 +700,8 @@ export async function createAppServer(opts = {}) {
     }
   });
 
-  return { server, store };
+  server.on('close', () => clearInterval(cleanupInterval));
+  return { server, store, runPrune };
 }
 
 // Auto-start when invoked directly (`node server/index.js` or under PM2), skipped during node:test

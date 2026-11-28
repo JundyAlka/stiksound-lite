@@ -24,6 +24,14 @@ export class ClipTrimmer {
     this.dragEnd0 = 0;
 
     this._bindEvents();
+    if (typeof ResizeObserver === 'function') {
+      this._ro = new ResizeObserver(() => {
+        if (this.durationSec > 0 && this.canvas.getBoundingClientRect().width > 0) {
+          this.draw();
+        }
+      });
+      this._ro.observe(this.canvas);
+    }
   }
 
   setData({ thumbnails, durationSec, clipStart, clipEnd, maxDuration }) {
@@ -287,7 +295,7 @@ export async function extractVideoThumbnails(srcUrl, durationSec, count = 7) {
       };
       tempVid.addEventListener('loadeddata', done);
       tempVid.addEventListener('error', fail);
-      setTimeout(done, 1500);
+      setTimeout(done, 3000);
       tempVid.load();
     });
 
@@ -305,11 +313,32 @@ export async function extractVideoThumbnails(srcUrl, durationSec, count = 7) {
         const fin = () => {
           if (settled) return;
           settled = true;
-          tempVid.removeEventListener('seeked', fin);
+          tempVid.removeEventListener('seeked', onSeeked);
+          clearTimeout(timer);
           resolve();
         };
-        tempVid.addEventListener('seeked', fin);
-        setTimeout(fin, 300);
+        const onSeeked = () => {
+          if (typeof tempVid.requestVideoFrameCallback === 'function') {
+            let rvfcDone = false;
+            const cap = setTimeout(() => {
+              if (!rvfcDone) {
+                rvfcDone = true;
+                fin();
+              }
+            }, 90);
+            tempVid.requestVideoFrameCallback(() => {
+              if (!rvfcDone) {
+                rvfcDone = true;
+                clearTimeout(cap);
+                fin();
+              }
+            });
+          } else {
+            requestAnimationFrame(() => fin());
+          }
+        };
+        const timer = setTimeout(fin, 900);
+        tempVid.addEventListener('seeked', onSeeked);
         tempVid.currentTime = t;
       });
 
