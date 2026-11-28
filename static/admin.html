@@ -215,7 +215,7 @@
 
     .card-head {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
@@ -224,8 +224,8 @@
 
     .head-with-icon {
       display: flex;
-      align-items: flex-start;
-      gap: 10px;
+      align-items: center;
+      gap: 12px;
       min-width: 0;
     }
 
@@ -233,15 +233,20 @@
       flex: 1 1 200px;
     }
 
+    .head-text,
     .head-with-icon > div:not(.head-icon) {
       min-width: 0;
-      flex: 1;
+      flex: 1 1 auto;
     }
 
     .head-icon {
-      flex: 0 0 36px;
-      width: 36px;
-      height: 36px;
+      flex: 0 0 36px !important;
+      width: 36px !important;
+      min-width: 36px !important;
+      max-width: 36px !important;
+      height: 36px !important;
+      min-height: 36px !important;
+      max-height: 36px !important;
       border-radius: 10px;
       background: var(--surface-alt);
       border: 1px solid var(--border-strong);
@@ -249,6 +254,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0 !important;
+      box-sizing: border-box;
     }
 
     .head-icon.yellow { color: var(--yellow); background: var(--yellow-soft); border-color: rgba(250, 204, 21, 0.3); }
@@ -1053,19 +1060,19 @@
 
   <main class="wrap">
     <!-- Login View -->
-    <section class="card" id="login-view" style="max-width:440px;margin:28px auto 0;width:100%">
+    <section class="card" id="login-view" style="max-width:420px;margin:32px auto 0;width:100%">
       <div class="head-with-icon">
         <div class="head-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </div>
-        <div>
+        <div class="head-text">
           <h1 class="card-title">Autentikasi Admin StikSound</h1>
           <p class="sub-text">Monitoring realtime, kesehatan VPS, iklan sponsor timer, &amp; laporan analitik.</p>
         </div>
       </div>
-      <form id="login-form" style="display:flex;flex-direction:column;gap:10px">
+      <form id="login-form" style="display:flex;flex-direction:column;gap:12px;margin-top:6px">
         <input type="password" id="input-password" class="input" placeholder="Masukkan password admin..." required />
-        <button type="submit" class="btn btn-primary">
+        <button type="submit" class="btn btn-primary" style="width:100%">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
           <span>Masuk ke Dashboard</span>
         </button>
@@ -1101,7 +1108,7 @@
             <div class="head-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
             </div>
-            <div>
+            <div class="head-text">
               <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
                 <h2 class="card-title">Kesehatan VPS &amp; Resource Server</h2>
                 <span class="live-pill hidden" id="live-badge"><span class="live-dot"></span>REALTIME</span>
@@ -1215,7 +1222,7 @@
             <div class="head-icon blue">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             </div>
-            <div>
+            <div class="head-text">
               <h3 class="card-title">Interaksi Pengunjung Realtime</h3>
               <p class="sub-text">Update otomatis setiap 3 detik tanpa reload halaman.</p>
             </div>
@@ -1290,7 +1297,7 @@
             <div class="head-icon yellow">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
             </div>
-            <div>
+            <div class="head-text">
               <h2 class="card-title">Iklan Pop-up &amp; Timer Sebelum Ekspor (5–15 Detik)</h2>
               <p class="sub-text">Atur banner PNG/JPG/WebP, teks sponsor, dan garis hitung mundur sebelum tombol unduh terbuka.</p>
             </div>
@@ -1400,7 +1407,7 @@
             <div class="head-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
             </div>
-            <div>
+            <div class="head-text">
               <h2 class="card-title">Laporan Performa, Konversi &amp; Audit Trafik</h2>
               <p class="sub-text" id="report-period-label">Ringkasan metrik penggunaan studio &amp; efektivitas iklan.</p>
             </div>
@@ -1525,7 +1532,7 @@
             <div class="head-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
             </div>
-            <div>
+            <div class="head-text">
               <h2 class="card-title">Kontrol Fitur Website &amp; Moderasi Galeri</h2>
               <p class="sub-text">Ubah pengaturan publik secara instan tanpa restart server.</p>
             </div>

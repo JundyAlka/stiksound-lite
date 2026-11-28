@@ -29,6 +29,7 @@ async function startTestServer(opts = {}) {
   const { server } = await createAppServer({
     dataDir,
     uploadsDir,
+    adminPassword: opts.adminPassword || 'test-admin-secret-pass',
     rateLimitMax: opts.rateLimitMax ?? 50,
     maxItems: 10
   });
@@ -238,7 +239,7 @@ test('Admin auth, live config, telemetry tracking, and VPS health overview work 
     const goodLogin = await fetch(`${ctx.baseUrl}/api/admin/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: 'heyalk2026!' })
+      body: JSON.stringify({ password: 'test-admin-secret-pass' })
     });
     assert.equal(goodLogin.status, 200);
     const { token } = await goodLogin.json();

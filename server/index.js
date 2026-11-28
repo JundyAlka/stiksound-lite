@@ -17,6 +17,29 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 
+// Load uncommitted .env if present (so secrets are kept out of git)
+try {
+  const envPath = path.join(ROOT_DIR, '.env');
+  if (fs.existsSync(envPath)) {
+    const rawEnv = fs.readFileSync(envPath, 'utf8');
+    for (const rawLine of rawEnv.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const eqIdx = line.indexOf('=');
+      if (eqIdx !== -1) {
+        const key = line.slice(0, eqIdx).trim();
+        let val = line.slice(eqIdx + 1).trim();
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.slice(1, -1);
+        }
+        if (!process.env[key]) {
+          process.env[key] = val;
+        }
+      }
+    }
+  }
+} catch {}
+
 const MAX_VIDEO_BYTES = 2.5 * 1024 * 1024;
 const MAX_THUMB_BYTES = 150 * 1024;
 const MAX_MULTIPART_BYTES = 3 * 1024 * 1024;

@@ -55,7 +55,7 @@ export class AdminService {
     this.uploadsDir = uploadsDir;
     this.configPath = path.join(dataDir, 'config.json');
     this.statsPath = path.join(dataDir, 'stats.json');
-    this.defaultPassword = adminPassword || process.env.ADMIN_PASSWORD || 'heyalk2026!';
+    this.defaultPassword = adminPassword || process.env.ADMIN_PASSWORD || '';
     this.secret = crypto.randomBytes(32).toString('hex');
 
     this.config = { ...DEFAULT_CONFIG };
@@ -93,15 +93,18 @@ export class AdminService {
         this.authRecord = _auth;
       }
     } catch {
-      const salt = crypto.randomBytes(16).toString('hex');
-      this.authRecord = { salt, hash: hashPassword(this.defaultPassword, salt) };
-      await this._saveConfig();
+      // config.json not yet created; will be initialized below
+      this.config = { ...DEFAULT_CONFIG };
     }
 
     if (!this.authRecord) {
+      const initialPass = this.defaultPassword || (process.env.NODE_ENV === 'test' ? 'test-admin-secret-pass' : crypto.randomBytes(8).toString('hex'));
       const salt = crypto.randomBytes(16).toString('hex');
-      this.authRecord = { salt, hash: hashPassword(this.defaultPassword, salt) };
+      this.authRecord = { salt, hash: hashPassword(initialPass, salt) };
       await this._saveConfig();
+      if (!this.defaultPassword && process.env.NODE_ENV !== 'test') {
+        console.warn(`[StikSound] ⚠️ ADMIN_PASSWORD belum diatur. Password awal dibuat acak: ${initialPass} (Atur ADMIN_PASSWORD di .env atau ubah di menu admin)`);
+      }
     }
 
     try {
